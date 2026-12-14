@@ -35,6 +35,14 @@ document.addEventListener('DOMContentLoaded', () => {
       status: 'TODOS'
     },
     activeKpiFilter: null,
+    relatorioMode: 'ambos',
+    relatorioFilters: {
+      grupo: 'TODOS',
+      ug: 'TODAS',
+      status: 'TODOS',
+      patrimonial: 'TODOS',
+      search: ''
+    },
     currentConfigSubtab: 'ugs',
     configUorgSearch: '',
     configUorgFiltroUg: 'TODAS',
@@ -64,9 +72,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const elements = {
     // Tabs de Navegação Principal
     tabDashboard: document.getElementById('tab-dashboard'),
+    tabRelatorios: document.getElementById('tab-relatorios'),
     tabGestao: document.getElementById('tab-gestao'),
     tabConfig: document.getElementById('tab-config'),
     viewDashboard: document.getElementById('view-dashboard'),
+    viewRelatorios: document.getElementById('view-relatorios'),
     viewGestao: document.getElementById('view-gestao'),
     viewConfig: document.getElementById('view-config'),
 
@@ -267,6 +277,34 @@ document.addEventListener('DOMContentLoaded', () => {
     btnZerarBensModal: document.getElementById('btn-zerar-bens-modal'),
     btnCancelarBensModal: document.getElementById('btn-cancelar-bens-modal'),
     btnSalvarBensModal: document.getElementById('btn-salvar-bens-modal'),
+
+    // Aba Dedicada de Relatórios Consolidados
+    relGrupoSelect: document.getElementById('rel-grupo-select'),
+    relUgSelect: document.getElementById('rel-ug-select'),
+    relStatusSelect: document.getElementById('rel-status-select'),
+    relPatrimonialSelect: document.getElementById('rel-patrimonial-select'),
+    relSearchInput: document.getElementById('rel-search-input'),
+    btnRelReset: document.getElementById('btn-rel-reset'),
+    btnRelPrint: document.getElementById('btn-rel-print'),
+    btnRelXlsx: document.getElementById('btn-rel-xlsx'),
+    btnRelCsv: document.getElementById('btn-rel-csv'),
+    relBlocoMacro: document.getElementById('rel-bloco-macro'),
+    relBlocoDetalhe: document.getElementById('rel-bloco-detalhe'),
+    relKpiUorgs: document.getElementById('rel-kpi-uorgs'),
+    relKpiUorgsSub: document.getElementById('rel-kpi-uorgs-sub'),
+    relKpiCad: document.getElementById('rel-kpi-cad'),
+    relKpiLoc: document.getElementById('rel-kpi-loc'),
+    relKpiLocPct: document.getElementById('rel-kpi-loc-pct'),
+    relKpiNloc: document.getElementById('rel-kpi-nloc'),
+    relKpiNlocPct: document.getElementById('rel-kpi-nloc-pct'),
+    relKpiPend: document.getElementById('rel-kpi-pend'),
+    relKpiPendPct: document.getElementById('rel-kpi-pend-pct'),
+    relTableGrupoBody: document.getElementById('rel-table-grupo-body'),
+    relTableUgBody: document.getElementById('rel-table-ug-body'),
+    relTableUgFoot: document.getElementById('rel-table-ug-foot'),
+    relTableUorgBody: document.getElementById('rel-table-uorg-body'),
+    relTableUorgFoot: document.getElementById('rel-table-uorg-foot'),
+    relUorgCount: document.getElementById('rel-uorg-count'),
 
     // Modal Detalhes
     modalOverlay: document.getElementById('modal-overlay'),
@@ -861,8 +899,73 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Alternância de Abas (MVC Views)
     elements.tabDashboard.addEventListener('click', () => switchView('dashboard'));
+    if (elements.tabRelatorios) {
+      elements.tabRelatorios.addEventListener('click', () => switchView('relatorios'));
+    }
     elements.tabGestao.addEventListener('click', () => switchView('gestao'));
     elements.tabConfig.addEventListener('click', () => switchView('config'));
+
+    // Eventos da Aba Dedicada de Relatórios
+    document.querySelectorAll('.rel-mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mode = btn.getAttribute('data-mode') || 'ambos';
+        state.relatorioMode = mode;
+        document.querySelectorAll('.rel-mode-btn').forEach(b => b.classList.toggle('active', b === btn));
+        aplicarModoExibicaoRelatorio();
+      });
+    });
+
+    if (elements.relGrupoSelect) {
+      elements.relGrupoSelect.addEventListener('change', (e) => {
+        state.relatorioFilters.grupo = e.target.value;
+        populateRelatorioUgSelect(true);
+        renderRelatoriosView();
+      });
+    }
+    if (elements.relUgSelect) {
+      elements.relUgSelect.addEventListener('change', (e) => {
+        state.relatorioFilters.ug = e.target.value;
+        renderRelatoriosView();
+      });
+    }
+    if (elements.relStatusSelect) {
+      elements.relStatusSelect.addEventListener('change', (e) => {
+        state.relatorioFilters.status = e.target.value;
+        renderRelatoriosView();
+      });
+    }
+    if (elements.relPatrimonialSelect) {
+      elements.relPatrimonialSelect.addEventListener('change', (e) => {
+        state.relatorioFilters.patrimonial = e.target.value;
+        renderRelatoriosView();
+      });
+    }
+    if (elements.relSearchInput) {
+      elements.relSearchInput.addEventListener('input', (e) => {
+        state.relatorioFilters.search = e.target.value.trim().toLowerCase();
+        renderRelatoriosView();
+      });
+    }
+    if (elements.btnRelReset) {
+      elements.btnRelReset.addEventListener('click', () => {
+        state.relatorioFilters = { grupo: 'TODOS', ug: 'TODAS', status: 'TODOS', patrimonial: 'TODOS', search: '' };
+        if (elements.relGrupoSelect) elements.relGrupoSelect.value = 'TODOS';
+        if (elements.relStatusSelect) elements.relStatusSelect.value = 'TODOS';
+        if (elements.relPatrimonialSelect) elements.relPatrimonialSelect.value = 'TODOS';
+        if (elements.relSearchInput) elements.relSearchInput.value = '';
+        populateRelatorioUgSelect(true);
+        renderRelatoriosView();
+      });
+    }
+    if (elements.btnRelPrint) {
+      elements.btnRelPrint.addEventListener('click', imprimirRelatorios);
+    }
+    if (elements.btnRelXlsx) {
+      elements.btnRelXlsx.addEventListener('click', exportRelatorioXlsx);
+    }
+    if (elements.btnRelCsv) {
+      elements.btnRelCsv.addEventListener('click', exportRelatorioCsv);
+    }
 
     // Sub-abas de Configuração
     elements.subtabUgs.addEventListener('click', () => switchConfigSubtab('ugs'));
@@ -1110,15 +1213,20 @@ document.addEventListener('DOMContentLoaded', () => {
   function switchView(viewName) {
     state.currentView = viewName;
     elements.tabDashboard.classList.toggle('active', viewName === 'dashboard');
+    if (elements.tabRelatorios) elements.tabRelatorios.classList.toggle('active', viewName === 'relatorios');
     elements.tabGestao.classList.toggle('active', viewName === 'gestao');
     elements.tabConfig.classList.toggle('active', viewName === 'config');
 
     elements.viewDashboard.classList.toggle('active', viewName === 'dashboard');
+    if (elements.viewRelatorios) elements.viewRelatorios.classList.toggle('active', viewName === 'relatorios');
     elements.viewGestao.classList.toggle('active', viewName === 'gestao');
     elements.viewConfig.classList.toggle('active', viewName === 'config');
 
     if (viewName === 'config') {
       renderConfigView();
+    } else if (viewName === 'relatorios') {
+      populateRelatorioUgSelect(false);
+      renderRelatoriosView();
     }
   }
 
@@ -2254,7 +2362,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // Agrupamento por UG
     const ugGroups = {};
     state.ugs.forEach(ug => {
-      ugGroups[ug.sigla] = { meta: ug, total: 0, naoIniciado: 0, emAndamento: 0, processado: 0 };
+      ugGroups[ug.sigla] = {
+        meta: ug, total: 0, naoIniciado: 0, emAndamento: 0, processado: 0,
+        bensCad: 0, bensLoc: 0, bensNloc: 0
+      };
     });
     dataset.forEach(item => {
       if (ugGroups[item.ug_sigla]) {
@@ -2262,6 +2373,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (item.status_simplificado === 'Não iniciado') ugGroups[item.ug_sigla].naoIniciado++;
         else if (item.status_simplificado === 'Em andamento') ugGroups[item.ug_sigla].emAndamento++;
         else if (item.status_simplificado === 'Processado') ugGroups[item.ug_sigla].processado++;
+
+        ugGroups[item.ug_sigla].bensCad += parseBensInt(item.qtd_bens_cadastrados);
+        ugGroups[item.ug_sigla].bensLoc += parseBensInt(item.qtd_bens_localizados);
+        ugGroups[item.ug_sigla].bensNloc += parseBensInt(item.qtd_bens_nao_localizados);
       }
     });
 
@@ -2294,6 +2409,9 @@ document.addEventListener('DOMContentLoaded', () => {
             <td style="text-align: center; color: #d97706; font-weight: 600;">${g.emAndamento}</td>
             <td style="text-align: center; color: #16a34a; font-weight: 600;">${g.processado}</td>
             <td style="text-align: center; font-weight: 700;">${pctConc}%</td>
+            <td style="text-align: right; font-weight: 600;">${g.bensCad.toLocaleString('pt-BR')}</td>
+            <td style="text-align: right; color: #16a34a; font-weight: 600;">${g.bensLoc.toLocaleString('pt-BR')}</td>
+            <td style="text-align: right; color: #dc2626; font-weight: 600;">${g.bensNloc.toLocaleString('pt-BR')}</td>
             <td style="font-family: monospace; font-size: 10px;">${g.meta.processo_sei || '-'}</td>
           </tr>
         `;
@@ -2373,6 +2491,9 @@ document.addEventListener('DOMContentLoaded', () => {
             <th style="text-align: center;">Em And.</th>
             <th style="text-align: center;">Process.</th>
             <th style="text-align: center;">% Conc.</th>
+            <th style="text-align: right;">Bens Cad.</th>
+            <th style="text-align: right;">Localiz.</th>
+            <th style="text-align: right;">Não Loc.</th>
             <th>Processo SEI</th>
           </tr>
         </thead>
@@ -3577,6 +3698,424 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (err) {
       showToast('Erro de comunicação: ' + err.toString(), 'error');
     }
+  }
+
+  // ============================================================================
+  // MÓDULO DEDICADO DE RELATÓRIOS CONSOLIDADOS (MACRO + COMPLETO)
+  // ============================================================================
+
+  function aplicarModoExibicaoRelatorio() {
+    const mode = state.relatorioMode || 'ambos';
+    if (elements.relBlocoMacro) {
+      elements.relBlocoMacro.style.display = (mode === 'ambos' || mode === 'macro') ? 'block' : 'none';
+    }
+    if (elements.relBlocoDetalhe) {
+      elements.relBlocoDetalhe.style.display = (mode === 'ambos' || mode === 'detalhe') ? 'block' : 'none';
+    }
+  }
+
+  function populateRelatorioUgSelect(resetToAll = false) {
+    if (!elements.relUgSelect) return;
+    const grupo = state.relatorioFilters.grupo || 'TODOS';
+    const current = resetToAll ? 'TODAS' : (elements.relUgSelect.value || 'TODAS');
+    elements.relUgSelect.innerHTML = '<option value="TODAS">Todas as UGs</option>';
+
+    state.ugs.filter(u => u.ativo !== 'N').forEach(ug => {
+      if (grupo !== 'TODOS' && ug.tipo !== grupo) return;
+      const opt = document.createElement('option');
+      opt.value = ug.sigla;
+      opt.textContent = `${ug.sigla} — ${ug.nome}`;
+      elements.relUgSelect.appendChild(opt);
+    });
+
+    const existe = elements.relUgSelect.querySelector(`option[value="${current}"]`);
+    elements.relUgSelect.value = (!resetToAll && existe) ? current : 'TODAS';
+    state.relatorioFilters.ug = elements.relUgSelect.value;
+  }
+
+  function getRelatorioFilteredData() {
+    const f = state.relatorioFilters;
+    return state.allData.filter(item => {
+      if (item.ativo === 'N') return false;
+      if (f.grupo !== 'TODOS' && item.ug_tipo !== f.grupo) return false;
+      if (f.ug !== 'TODAS' && item.ug_sigla !== f.ug) return false;
+      if (f.status !== 'TODOS' && item.status_simplificado !== f.status) return false;
+
+      const cad = parseBensInt(item.qtd_bens_cadastrados);
+      const loc = parseBensInt(item.qtd_bens_localizados);
+      const nloc = parseBensInt(item.qtd_bens_nao_localizados);
+      const pend = Math.max(0, cad - loc - nloc);
+
+      if (f.patrimonial === 'COM_BENS' && cad === 0) return false;
+      if (f.patrimonial === 'COM_NAO_LOCALIZADOS' && nloc === 0) return false;
+      if (f.patrimonial === 'COM_PENDENCIA' && pend === 0) return false;
+      if (f.patrimonial === 'SEM_QUANTITATIVO' && cad > 0) return false;
+
+      if (f.search) {
+        const texto = `${item.ug_sigla} ${item.uorg_codigo} ${item.uorg_sigla} ${item.processo_sei}`.toLowerCase();
+        if (!texto.includes(f.search)) return false;
+      }
+      return true;
+    });
+  }
+
+  function calcularResumoPatrimonial(lista) {
+    let uorgs = lista.length;
+    let cad = 0, loc = 0, nloc = 0;
+    lista.forEach(it => {
+      cad += parseBensInt(it.qtd_bens_cadastrados);
+      loc += parseBensInt(it.qtd_bens_localizados);
+      nloc += parseBensInt(it.qtd_bens_nao_localizados);
+    });
+    const pend = Math.max(0, cad - loc - nloc);
+    const pctLoc = cad > 0 ? ((loc / cad) * 100).toFixed(1) : '0.0';
+    const pctNloc = cad > 0 ? ((nloc / cad) * 100).toFixed(1) : '0.0';
+    const pctPend = cad > 0 ? ((pend / cad) * 100).toFixed(1) : '0.0';
+    return { uorgs, cad, loc, nloc, pend, pctLoc, pctNloc, pctPend };
+  }
+
+  function agruparRelatorioPorUg(dataset) {
+    const mapa = {};
+    state.ugs.filter(u => u.ativo !== 'N').forEach(ug => {
+      mapa[ug.sigla] = {
+        meta: ug,
+        uorgs: 0,
+        cad: 0,
+        loc: 0,
+        nloc: 0
+      };
+    });
+    dataset.forEach(item => {
+      const grp = mapa[item.ug_sigla];
+      if (!grp) return;
+      grp.uorgs++;
+      grp.cad += parseBensInt(item.qtd_bens_cadastrados);
+      grp.loc += parseBensInt(item.qtd_bens_localizados);
+      grp.nloc += parseBensInt(item.qtd_bens_nao_localizados);
+    });
+    return Object.values(mapa)
+      .filter(g => g.uorgs > 0)
+      .map(g => {
+        const pend = Math.max(0, g.cad - g.loc - g.nloc);
+        const pctLoc = g.cad > 0 ? ((g.loc / g.cad) * 100).toFixed(1) : '0.0';
+        const pctNloc = g.cad > 0 ? ((g.nloc / g.cad) * 100).toFixed(1) : '0.0';
+        return { ...g, pend, pctLoc, pctNloc };
+      });
+  }
+
+  function renderRelatoriosView() {
+    if (!elements.viewRelatorios) return;
+    aplicarModoExibicaoRelatorio();
+
+    const dataset = getRelatorioFilteredData();
+    const ativasTotal = state.allData.filter(d => d.ativo !== 'N').length;
+    const resumo = calcularResumoPatrimonial(dataset);
+
+    // 1. Cards Macro
+    if (elements.relKpiUorgs) elements.relKpiUorgs.textContent = resumo.uorgs.toLocaleString('pt-BR');
+    if (elements.relKpiUorgsSub) elements.relKpiUorgsSub.textContent = `de ${ativasTotal} ativas`;
+    if (elements.relKpiCad) elements.relKpiCad.textContent = resumo.cad.toLocaleString('pt-BR');
+    if (elements.relKpiLoc) elements.relKpiLoc.textContent = resumo.loc.toLocaleString('pt-BR');
+    if (elements.relKpiLocPct) elements.relKpiLocPct.textContent = `${resumo.pctLoc}%`;
+    if (elements.relKpiNloc) elements.relKpiNloc.textContent = resumo.nloc.toLocaleString('pt-BR');
+    if (elements.relKpiNlocPct) elements.relKpiNlocPct.textContent = `${resumo.pctNloc}%`;
+    if (elements.relKpiPend) elements.relKpiPend.textContent = resumo.pend.toLocaleString('pt-BR');
+    if (elements.relKpiPendPct) elements.relKpiPendPct.textContent = `${resumo.pctPend}%`;
+
+    // 2. Tabela Macro por Grupo Institucional
+    if (elements.relTableGrupoBody) {
+      const gruposDef = [
+        { key: 'DIRETORIA', label: 'Diretorias (Sede SENAPPEN)' },
+        { key: 'PENITENCIARIA_FEDERAL', label: 'Penitenciárias Federais (SPF)' }
+      ];
+      elements.relTableGrupoBody.innerHTML = gruposDef.map(g => {
+        const sub = dataset.filter(d => d.ug_tipo === g.key);
+        const r = calcularResumoPatrimonial(sub);
+        return `
+          <tr>
+            <td style="font-weight: 700;">${g.label}</td>
+            <td class="num-col">${r.uorgs.toLocaleString('pt-BR')}</td>
+            <td class="num-col"><strong>${r.cad.toLocaleString('pt-BR')}</strong></td>
+            <td class="num-col" style="color: #166534; font-weight: 600;">${r.loc.toLocaleString('pt-BR')}</td>
+            <td class="num-col">${r.pctLoc}%</td>
+            <td class="num-col" style="color: #991b1b; font-weight: 600;">${r.nloc.toLocaleString('pt-BR')}</td>
+            <td class="num-col">${r.pctNloc}%</td>
+            <td class="num-col">${r.pend.toLocaleString('pt-BR')}</td>
+            <td>
+              <div class="rel-progress-wrap">
+                <div class="rel-progress-bar">
+                  <div class="rel-progress-loc" style="width: ${r.pctLoc}%"></div>
+                  <div class="rel-progress-nloc" style="width: ${r.pctNloc}%"></div>
+                </div>
+                <span style="font-size: 11px; font-weight: 600;">${r.pctLoc}%</span>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // 3. Tabela Macro por Unidade Gestora (UG)
+    const gruposUg = agruparRelatorioPorUg(dataset);
+    if (elements.relTableUgBody) {
+      if (gruposUg.length === 0) {
+        elements.relTableUgBody.innerHTML = '<tr><td colspan="11" style="text-align:center; padding: 24px; color: var(--text-muted);">Nenhuma UG encontrada com os filtros atuais.</td></tr>';
+      } else {
+        elements.relTableUgBody.innerHTML = gruposUg.map(g => {
+          const tipoLabel = g.meta.tipo === 'PENITENCIARIA_FEDERAL' ? 'SPF' : 'Sede';
+          return `
+            <tr class="rel-ug-row" data-ug="${g.meta.sigla}" title="Clique para filtrar o detalhamento por ${g.meta.sigla}">
+              <td style="font-weight: 700; color: var(--primary);">${g.meta.sigla}</td>
+              <td style="font-weight: 600;">${g.meta.nome}</td>
+              <td><span class="ug-tipo-pill">${tipoLabel}</span></td>
+              <td class="num-col">${g.uorgs}</td>
+              <td class="num-col"><strong>${g.cad.toLocaleString('pt-BR')}</strong></td>
+              <td class="num-col" style="color: #166534; font-weight: 600;">${g.loc.toLocaleString('pt-BR')}</td>
+              <td class="num-col">${g.pctLoc}%</td>
+              <td class="num-col" style="color: #991b1b; font-weight: 600;">${g.nloc.toLocaleString('pt-BR')}</td>
+              <td class="num-col">${g.pctNloc}%</td>
+              <td class="num-col">${g.pend.toLocaleString('pt-BR')}</td>
+              <td>
+                <div class="rel-progress-wrap">
+                  <div class="rel-progress-bar">
+                    <div class="rel-progress-loc" style="width: ${g.pctLoc}%"></div>
+                    <div class="rel-progress-nloc" style="width: ${g.pctNloc}%"></div>
+                  </div>
+                  <span style="font-size: 11px; font-weight: 600;">${g.pctLoc}%</span>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        elements.relTableUgBody.querySelectorAll('.rel-ug-row').forEach(tr => {
+          tr.addEventListener('click', () => {
+            const ugSigla = tr.getAttribute('data-ug');
+            if (elements.relUgSelect) {
+              const novaUg = state.relatorioFilters.ug === ugSigla ? 'TODAS' : ugSigla;
+              elements.relUgSelect.value = novaUg;
+              state.relatorioFilters.ug = novaUg;
+              renderRelatoriosView();
+            }
+          });
+        });
+      }
+    }
+
+    if (elements.relTableUgFoot) {
+      elements.relTableUgFoot.innerHTML = `
+        <tr>
+          <td colspan="3">TOTAL CONSOLIDADO (${gruposUg.length} UG(s))</td>
+          <td class="num-col">${resumo.uorgs.toLocaleString('pt-BR')}</td>
+          <td class="num-col">${resumo.cad.toLocaleString('pt-BR')}</td>
+          <td class="num-col" style="color: #166534;">${resumo.loc.toLocaleString('pt-BR')}</td>
+          <td class="num-col">${resumo.pctLoc}%</td>
+          <td class="num-col" style="color: #991b1b;">${resumo.nloc.toLocaleString('pt-BR')}</td>
+          <td class="num-col">${resumo.pctNloc}%</td>
+          <td class="num-col">${resumo.pend.toLocaleString('pt-BR')}</td>
+          <td>${resumo.pctLoc}% loc.</td>
+        </tr>
+      `;
+    }
+
+    // 4. Tabela Completa por UORG
+    if (elements.relUorgCount) {
+      elements.relUorgCount.textContent = `${dataset.length} UORG(s) no relatório`;
+    }
+    if (elements.relTableUorgBody) {
+      if (dataset.length === 0) {
+        elements.relTableUorgBody.innerHTML = '<tr><td colspan="10" style="text-align:center; padding: 24px; color: var(--text-muted);">Nenhuma UORG encontrada com os filtros atuais.</td></tr>';
+      } else {
+        elements.relTableUorgBody.innerHTML = '';
+        dataset.forEach(item => {
+          const cad = parseBensInt(item.qtd_bens_cadastrados);
+          const loc = parseBensInt(item.qtd_bens_localizados);
+          const nloc = parseBensInt(item.qtd_bens_nao_localizados);
+          const pend = Math.max(0, cad - loc - nloc);
+          const pct = cad > 0 ? ((loc / cad) * 100).toFixed(1) : '0.0';
+          const statusClass = item.status_simplificado === 'Processado' ? 'processado'
+            : (item.status_simplificado === 'Em andamento' ? 'em-andamento' : 'nao-iniciado');
+
+          const tr = document.createElement('tr');
+          tr.style.cursor = 'pointer';
+          tr.innerHTML = `
+            <td style="font-weight: 700; color: var(--primary);">${item.ug_sigla}</td>
+            <td style="font-family: var(--font-mono);">${item.uorg_codigo || '-'}</td>
+            <td style="font-weight: 600;">${item.uorg_sigla}</td>
+            <td><span class="status-pill ${statusClass}"><span class="legend-dot ${statusClass}"></span>${item.status_simplificado}</span></td>
+            <td style="font-family: var(--font-mono); font-size: 12px;">${item.processo_sei || '-'}</td>
+            <td class="num-col"><strong>${cad.toLocaleString('pt-BR')}</strong></td>
+            <td class="num-col" style="color: #166534; font-weight: 600;">${loc.toLocaleString('pt-BR')}</td>
+            <td class="num-col" style="color: #991b1b; font-weight: 600;">${nloc.toLocaleString('pt-BR')}</td>
+            <td class="num-col">${pend.toLocaleString('pt-BR')}</td>
+            <td class="num-col">${pct}%</td>
+          `;
+          tr.addEventListener('click', () => openModal(item));
+          elements.relTableUorgBody.appendChild(tr);
+        });
+      }
+    }
+
+    if (elements.relTableUorgFoot) {
+      elements.relTableUorgFoot.innerHTML = `
+        <tr>
+          <td colspan="5">TOTAL GERAL (${resumo.uorgs.toLocaleString('pt-BR')} UORG(s))</td>
+          <td class="num-col">${resumo.cad.toLocaleString('pt-BR')}</td>
+          <td class="num-col" style="color: #166534;">${resumo.loc.toLocaleString('pt-BR')}</td>
+          <td class="num-col" style="color: #991b1b;">${resumo.nloc.toLocaleString('pt-BR')}</td>
+          <td class="num-col">${resumo.pend.toLocaleString('pt-BR')}</td>
+          <td class="num-col">${resumo.pctLoc}%</td>
+        </tr>
+      `;
+    }
+  }
+
+  function exportRelatorioCsv() {
+    const dataset = getRelatorioFilteredData();
+    if (!dataset.length) {
+      showToast('Nenhum dado encontrado para exportação no relatório.', 'warning');
+      return;
+    }
+    const dataStr = new Date().toISOString().slice(0, 10);
+    const headers = [
+      'UG', 'Grupo', 'Codigo_UORG', 'SETOR_SIGLA', 'Status', 'Processo_SEI',
+      'Bens_Cadastrados', 'Bens_Localizados', 'Bens_Nao_Localizados', 'Pendentes_Conferencia', 'Pct_Localizado'
+    ];
+    const rows = dataset.map(d => {
+      const cad = parseBensInt(d.qtd_bens_cadastrados);
+      const loc = parseBensInt(d.qtd_bens_localizados);
+      const nloc = parseBensInt(d.qtd_bens_nao_localizados);
+      const pend = Math.max(0, cad - loc - nloc);
+      const pct = cad > 0 ? ((loc / cad) * 100).toFixed(1) : '0.0';
+      return [
+        `"${(d.ug_sigla || '').replace(/"/g, '""')}"`,
+        `"${d.ug_tipo === 'PENITENCIARIA_FEDERAL' ? 'SPF' : 'Sede'}"`,
+        `"${(d.uorg_codigo || '').toString().replace(/"/g, '""')}"`,
+        `"${(d.uorg_sigla || '').replace(/"/g, '""')}"`,
+        `"${(d.status_simplificado || '').replace(/"/g, '""')}"`,
+        `"${(d.processo_sei || '').replace(/"/g, '""')}"`,
+        cad, loc, nloc, pend, `"${pct}%"`
+      ];
+    });
+    const csvContent = '\uFEFF' + [headers.join(';'), ...rows.map(r => r.join(';'))].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `relatorio_consolidado_bens_senappen_${dataStr}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('✓ Relatório CSV exportado com sucesso!', 'success');
+  }
+
+  function exportRelatorioXlsx() {
+    const dataset = getRelatorioFilteredData();
+    if (!dataset.length) {
+      showToast('Nenhum dado encontrado para exportação no relatório.', 'warning');
+      return;
+    }
+    if (typeof XLSX === 'undefined') {
+      exportRelatorioCsv();
+      return;
+    }
+
+    const dataStr = new Date().toISOString().slice(0, 10);
+    const gruposUg = agruparRelatorioPorUg(dataset);
+    const resumo = calcularResumoPatrimonial(dataset);
+
+    const sheetMacro = gruposUg.map(g => ({
+      'UG': g.meta.sigla,
+      'Nome da Unidade Gestora': g.meta.nome,
+      'Grupo': g.meta.tipo === 'PENITENCIARIA_FEDERAL' ? 'Penitenciária Federal' : 'Sede (Diretoria)',
+      'UORGs': g.uorgs,
+      'Bens Cadastrados': g.cad,
+      'Bens Localizados': g.loc,
+      '% Localizado': `${g.pctLoc}%`,
+      'Bens Não Localizados': g.nloc,
+      '% Não Localizado': `${g.pctNloc}%`,
+      'Pendentes de Conferência': g.pend
+    }));
+    sheetMacro.push({
+      'UG': 'TOTAL',
+      'Nome da Unidade Gestora': 'CONSOLIDADO GERAL',
+      'Grupo': '-',
+      'UORGs': resumo.uorgs,
+      'Bens Cadastrados': resumo.cad,
+      'Bens Localizados': resumo.loc,
+      '% Localizado': `${resumo.pctLoc}%`,
+      'Bens Não Localizados': resumo.nloc,
+      '% Não Localizado': `${resumo.pctNloc}%`,
+      'Pendentes de Conferência': resumo.pend
+    });
+
+    const sheetDetalhe = dataset.map(d => {
+      const cad = parseBensInt(d.qtd_bens_cadastrados);
+      const loc = parseBensInt(d.qtd_bens_localizados);
+      const nloc = parseBensInt(d.qtd_bens_nao_localizados);
+      const pend = Math.max(0, cad - loc - nloc);
+      const pct = cad > 0 ? ((loc / cad) * 100).toFixed(1) : '0.0';
+      return {
+        'UG': d.ug_sigla || '',
+        'Código UORG': d.uorg_codigo || '',
+        'SETOR / SIGLA': d.uorg_sigla || '',
+        'Status': d.status_simplificado || '',
+        'Processo SEI': d.processo_sei || '',
+        'Bens Cadastrados': cad,
+        'Bens Localizados': loc,
+        'Bens Não Localizados': nloc,
+        'Pendentes de Conferência': pend,
+        '% Localizado': `${pct}%`
+      };
+    });
+
+    const wb = XLSX.utils.book_new();
+    const wsMacro = XLSX.utils.json_to_sheet(sheetMacro);
+    const wsDetalhe = XLSX.utils.json_to_sheet(sheetDetalhe);
+    XLSX.utils.book_append_sheet(wb, wsMacro, 'Resumo_Macro_UG');
+    XLSX.utils.book_append_sheet(wb, wsDetalhe, 'Detalhamento_UORGs');
+    XLSX.writeFile(wb, `relatorio_consolidado_bens_senappen_${dataStr}.xlsx`);
+    showToast('✓ Relatório Excel (.xlsx) exportado com sucesso!', 'success');
+  }
+
+  function imprimirRelatorios() {
+    const ciclo = state.cicloAtivo || state.ciclo || {};
+    const ano = ciclo.ano_exercicio || ciclo.ano || 2026;
+    const procMae = ciclo.processo_sei_mae || ciclo.processo_mae || '08016.007081/2026-59';
+
+    const f = state.relatorioFilters;
+    const partesEscopo = [];
+    if (f.grupo !== 'TODOS') partesEscopo.push(`Grupo: ${f.grupo === 'DIRETORIA' ? 'Sede' : 'SPF'}`);
+    if (f.ug !== 'TODAS') partesEscopo.push(`UG: ${f.ug}`);
+    if (f.status !== 'TODOS') partesEscopo.push(`Status: ${f.status}`);
+    if (f.patrimonial !== 'TODOS') partesEscopo.push(`Bens: ${f.patrimonial}`);
+    if (f.search) partesEscopo.push(`Busca: "${f.search}"`);
+    const escopoTexto = partesEscopo.length > 0 ? partesEscopo.join(' | ') : 'Visão Consolidada Geral (Todas as UGs e UORGs ativas)';
+
+    const agora = new Date();
+    const emissaoTexto = `${agora.toLocaleDateString('pt-BR')} às ${agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+    const usuarioTexto = state.usuarioLogado
+      ? `${state.usuarioLogado.nome || state.usuarioLogado.login} (${state.usuarioLogado.perfil || 'USUÁRIO'})`
+      : 'Usuário não identificado';
+
+    const elEx = document.getElementById('rel-print-exercicio');
+    const elProc = document.getElementById('rel-print-processo');
+    const elEsc = document.getElementById('rel-print-escopo');
+    const elEm = document.getElementById('rel-print-emissao');
+    const elUser = document.getElementById('rel-print-usuario');
+    const elFooter = document.getElementById('rel-print-footer-info');
+
+    if (elEx) elEx.textContent = `Exercício ${ano}`;
+    if (elProc) elProc.textContent = `Processo SEI: ${procMae}`;
+    if (elEsc) elEsc.textContent = escopoTexto;
+    if (elEm) elEm.textContent = emissaoTexto;
+    if (elUser) elUser.textContent = usuarioTexto;
+    if (elFooter) elFooter.textContent = `Emitido em ${emissaoTexto}`;
+
+    document.body.classList.add('printing-relatorios');
+    window.print();
+    setTimeout(() => {
+      document.body.classList.remove('printing-relatorios');
+    }, 500);
   }
 
   // Registro do Service Worker (PWA)

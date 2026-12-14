@@ -84,6 +84,9 @@
         <button class="nav-tab active" id="tab-dashboard">
           <span>📊</span> Painel - Dashboard
         </button>
+        <button class="nav-tab" id="tab-relatorios">
+          <span>📑</span> Relatórios
+        </button>
         <button class="nav-tab" id="tab-gestao" style="display: none;">
           <span>📝</span> Edição de UORG
         </button>
@@ -571,6 +574,238 @@
           </div>
         </form>
       </div>
+    </div>
+
+    <!-- ====================================================================
+         MÓDULO DE RELATÓRIOS CONSOLIDADOS (VISÃO MACRO E COMPLETA)
+         ==================================================================== -->
+    <div id="view-relatorios" class="view-section">
+      <!-- Cabeçalho Institucional Exclusivo para Impressão / PDF -->
+      <header class="rel-print-header" id="rel-print-header">
+        <div class="rel-print-brand">
+          <img src="src/assets/logo-senappen.png" alt="SENAPPEN" class="rel-print-logo" onerror="this.style.display='none'">
+          <div>
+            <div class="rel-print-org">MINISTÉRIO DA JUSTIÇA E SEGURANÇA PÚBLICA</div>
+            <div class="rel-print-unit">Secretaria Nacional de Políticas Penais (SENAPPEN)</div>
+            <h2 class="rel-print-title">Relatório Consolidado de Bens Patrimoniais</h2>
+          </div>
+        </div>
+        <div class="rel-print-badge-box">
+          <div class="rel-print-doc-type">RELATÓRIO GERENCIAL</div>
+          <div id="rel-print-exercicio" class="rel-print-exercicio">Exercício 2026</div>
+          <div id="rel-print-processo" class="rel-print-processo">Processo SEI: 08016.007081/2026-59</div>
+        </div>
+        <div class="rel-print-meta">
+          <div><strong>Escopo / Filtros:</strong> <span id="rel-print-escopo">Todas as unidades</span></div>
+          <div><strong>Emissão:</strong> <span id="rel-print-emissao">-</span></div>
+          <div><strong>Emitido por:</strong> <span id="rel-print-usuario">-</span></div>
+        </div>
+      </header>
+
+      <!-- Cabeçalho e Ações de Exportação -->
+      <section class="controls-card rel-header-card">
+        <div class="rel-top-bar">
+          <div>
+            <div class="section-title"><span>📑</span> Relatórios Consolidados de Bens Patrimoniais</div>
+            <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">
+              Acompanhamento gerencial com visão macro (por Grupo Institucional e UG) e visão analítica completa por UORG.
+            </p>
+          </div>
+          <div class="rel-actions-group">
+            <div class="rel-mode-switch" role="group" aria-label="Modo de exibição do relatório">
+              <button type="button" class="rel-mode-btn active" data-mode="ambos">Macro + Completo</button>
+              <button type="button" class="rel-mode-btn" data-mode="macro">Somente Macro</button>
+              <button type="button" class="rel-mode-btn" data-mode="detalhe">Somente UORGs</button>
+            </div>
+            <button type="button" id="btn-rel-print" class="btn-action btn-primary" title="Imprimir ou Salvar em PDF">
+              <span>🖨️</span> Imprimir / PDF
+            </button>
+            <button type="button" id="btn-rel-xlsx" class="btn-action" style="background: #ecfdf5; color: #065f46; border-color: #a7f3d0;" title="Exportar Excel com abas Macro e Detalhamento">
+              <span>📊</span> Excel (.xlsx)
+            </button>
+            <button type="button" id="btn-rel-csv" class="btn-action" title="Exportar CSV completo">
+              <span>📥</span> CSV
+            </button>
+          </div>
+        </div>
+
+        <!-- Filtros Dedicados da Aba Relatórios -->
+        <div class="rel-filters-grid">
+          <div class="form-group">
+            <label class="form-label" for="rel-grupo-select">Grupo Institucional</label>
+            <select id="rel-grupo-select" class="select-custom">
+              <option value="TODOS">Todos os Grupos</option>
+              <option value="DIRETORIA">Diretorias (Sede)</option>
+              <option value="PENITENCIARIA_FEDERAL">Penitenciárias Federais (SPF)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="rel-ug-select">Unidade Gestora (UG)</label>
+            <select id="rel-ug-select" class="select-custom">
+              <option value="TODAS">Todas as UGs</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="rel-status-select">Status da UORG</label>
+            <select id="rel-status-select" class="select-custom">
+              <option value="TODOS">Todos os Status</option>
+              <option value="Não iniciado">🔴 Não iniciado</option>
+              <option value="Em andamento">🟡 Em andamento</option>
+              <option value="Processado">🟢 Processado</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="rel-patrimonial-select">Situação dos Bens</label>
+            <select id="rel-patrimonial-select" class="select-custom">
+              <option value="TODOS">Todas as UORGs</option>
+              <option value="COM_BENS">Com bens cadastrados (&gt; 0)</option>
+              <option value="COM_NAO_LOCALIZADOS">Com bens não localizados (&gt; 0)</option>
+              <option value="COM_PENDENCIA">Com pendência de conferência</option>
+              <option value="SEM_QUANTITATIVO">Sem quantitativo informado (0)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="rel-search-input">Buscar UORG / Processo</label>
+            <div style="display: flex; gap: 8px;">
+              <input type="text" id="rel-search-input" class="search-input" placeholder="Código, sigla ou SEI...">
+              <button type="button" id="btn-rel-reset" class="btn-action" title="Limpar filtros do relatório">🔄</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- BLOCO 1: VISÃO MACRO -->
+      <div id="rel-bloco-macro">
+        <!-- Cards Resumo Macro -->
+        <section class="rel-kpi-grid">
+          <div class="bens-kpi-card">
+            <div class="bens-kpi-label"><span>🏢</span> UORGs no Recorte</div>
+            <div class="bens-kpi-values">
+              <span class="bens-kpi-val" id="rel-kpi-uorgs">0</span>
+              <span class="bens-kpi-pct" id="rel-kpi-uorgs-sub">de 0 ativas</span>
+            </div>
+          </div>
+          <div class="bens-kpi-card">
+            <div class="bens-kpi-label"><span>📦</span> Bens Cadastrados</div>
+            <div class="bens-kpi-values">
+              <span class="bens-kpi-val" id="rel-kpi-cad">0</span>
+              <span class="bens-kpi-pct">100% base</span>
+            </div>
+          </div>
+          <div class="bens-kpi-card bens-loc">
+            <div class="bens-kpi-label"><span>✅</span> Bens Localizados</div>
+            <div class="bens-kpi-values">
+              <span class="bens-kpi-val" id="rel-kpi-loc">0</span>
+              <span class="bens-kpi-pct" id="rel-kpi-loc-pct">0.0%</span>
+            </div>
+          </div>
+          <div class="bens-kpi-card bens-nloc">
+            <div class="bens-kpi-label"><span>⚠️</span> Não Localizados</div>
+            <div class="bens-kpi-values">
+              <span class="bens-kpi-val" id="rel-kpi-nloc">0</span>
+              <span class="bens-kpi-pct" id="rel-kpi-nloc-pct">0.0%</span>
+            </div>
+          </div>
+          <div class="bens-kpi-card bens-pend">
+            <div class="bens-kpi-label"><span>🔍</span> Pendentes Conferência</div>
+            <div class="bens-kpi-values">
+              <span class="bens-kpi-val" id="rel-kpi-pend">0</span>
+              <span class="bens-kpi-pct" id="rel-kpi-pend-pct">0.0%</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tabela Macro por Grupo Institucional -->
+        <section class="table-card" style="margin-bottom: 20px;">
+          <div class="table-header-info">
+            <div class="section-title"><span>🏛️</span> Visão Macro por Grupo Institucional</div>
+            <div class="table-count">Sede vs. Sistema Penitenciário Federal</div>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table rel-table">
+              <thead>
+                <tr>
+                  <th>Grupo Institucional</th>
+                  <th class="num-col">UORGs</th>
+                  <th class="num-col">Bens Cadastrados</th>
+                  <th class="num-col">Localizados</th>
+                  <th class="num-col">% Loc.</th>
+                  <th class="num-col">Não Localizados</th>
+                  <th class="num-col">% N.Loc.</th>
+                  <th class="num-col">Pendentes</th>
+                  <th>Conferência Física</th>
+                </tr>
+              </thead>
+              <tbody id="rel-table-grupo-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Tabela Macro por Unidade Gestora (UG) -->
+        <section class="table-card" style="margin-bottom: 20px;">
+          <div class="table-header-info">
+            <div class="section-title"><span>📊</span> Visão Macro por Unidade Gestora (UG)</div>
+            <div class="table-count rel-screen-only">Clique em uma UG para filtrar o detalhamento abaixo</div>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table rel-table">
+              <thead>
+                <tr>
+                  <th>UG</th>
+                  <th>Nome da Unidade Gestora</th>
+                  <th>Grupo</th>
+                  <th class="num-col">UORGs</th>
+                  <th class="num-col">Cadastrados</th>
+                  <th class="num-col">Localizados</th>
+                  <th class="num-col">% Loc.</th>
+                  <th class="num-col">Não Loc.</th>
+                  <th class="num-col">% N.Loc.</th>
+                  <th class="num-col">Pendentes</th>
+                  <th>Progresso</th>
+                </tr>
+              </thead>
+              <tbody id="rel-table-ug-body"></tbody>
+              <tfoot id="rel-table-ug-foot"></tfoot>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- BLOCO 2: VISÃO COMPLETA POR UORG -->
+      <div id="rel-bloco-detalhe">
+        <section class="table-card">
+          <div class="table-header-info">
+            <div class="section-title"><span>📋</span> Visão Completa — Detalhamento Analítico por UORG</div>
+            <div class="table-count" id="rel-uorg-count">0 UORGs no relatório</div>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table rel-table">
+              <thead>
+                <tr>
+                  <th>UG</th>
+                  <th>Código</th>
+                  <th>SETOR / SIGLA</th>
+                  <th>Status</th>
+                  <th>Processo SEI</th>
+                  <th class="num-col">Cadastrados</th>
+                  <th class="num-col">Localizados</th>
+                  <th class="num-col">Não Loc.</th>
+                  <th class="num-col">Pendentes</th>
+                  <th class="num-col">% Loc.</th>
+                </tr>
+              </thead>
+              <tbody id="rel-table-uorg-body"></tbody>
+              <tfoot id="rel-table-uorg-foot"></tfoot>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- Rodapé Institucional Exclusivo para Impressão / PDF -->
+      <footer class="rel-print-footer" id="rel-print-footer">
+        <span>Sistema de Gestão do Inventário Anual — SENAPPEN / MJSP</span>
+        <span id="rel-print-footer-info">Documento gerado eletronicamente</span>
+      </footer>
     </div>
 
     <!-- ====================================================================

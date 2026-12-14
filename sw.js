@@ -3,7 +3,7 @@
  * Suporte a Progressive Web App (PWA), carregamento instantâneo e offline resiliente.
  */
 
-const CACHE_NAME = 'senappen-inventario-v2.4';
+const CACHE_NAME = 'senappen-inventario-v2.6';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',

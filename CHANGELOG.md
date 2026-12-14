@@ -7,12 +7,14 @@ Todas as mudanças relevantes deste projeto serão documentadas neste arquivo, s
 ## [Não lançado]
 
 ### Adicionado
+- **Aba Dedicada de Relatórios Consolidados (`📑 Relatórios`):** Nova guia principal com seletor de visualização (**Macro + Completo**, **Somente Macro**, **Somente UORGs**), filtros dedicados (Grupo, UG, Status, Situação dos Bens e Busca), visão macro por Grupo Institucional e por UG (com totalizadores e barra de progresso físico), visão analítica completa por UORG, impressão/PDF direta e exportação para Excel (`.xlsx` com abas `Resumo_Macro_UG` e `Detalhamento_UORGs`) e CSV.
 - **Quantitativo de Bens Patrimoniais por UORG:** Inclusão dos campos `qtd_bens_cadastrados`, `qtd_bens_localizados` e `qtd_bens_nao_localizados` em `src/gas/Models.js` (com criação automática das colunas na planilha), `data/seeds/schema_oracle.sql`, `index.html`, `src/styles.css` e `src/app.js`.
 - **Dashboard Patrimonial:** Faixa de KPIs de bens (Cadastrados, Localizados, Não Localizados e Pendentes de Conferência), resumo nos cards por UG, coluna dedicada na tabela principal, exportação CSV/XLSX e resumo no relatório PDF.
 - **CRUD Prático de Bens:** Seção dedicada no Módulo de Gestão Operacional, campos opcionais no cadastro de nova UORG, mini-modal de edição rápida direto na tabela do Dashboard, cálculo automático de não localizados e botão para zerar quantitativos.
 
 ### Alterado
-- Atualização de `CACHE_NAME` em `sw.js` para `senappen-inventario-v2.4` e ressincronização de `src/gas/{index,app,styles}.html` via `scripts/sync-gas.js`.
+- **Layout de Impressão/PDF da Aba Relatórios:** Adicionado cabeçalho institucional oficial (MJSP / SENAPPEN, exercício, processo SEI, escopo/filtros, data/hora e emissor), rodapé institucional, compactação dos 5 KPIs em uma única linha na folha A4, ocultação de dicas interativas de tela e controle de quebras de página.
+- Atualização de `CACHE_NAME` em `sw.js` para `senappen-inventario-v2.6` e ressincronização de `src/gas/{index,app,styles}.html` via `scripts/sync-gas.js`.
 
 ### Documentação
 - Atualização de `README.md` e `agent.md` para refletir a arquitetura real em produção (PWA + Vercel Gateway + GAS + Google Sheets).
