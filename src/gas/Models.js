@@ -151,6 +151,9 @@ const InventarioModel = {
       if (obj.ug_sigla === 'DISPF' || obj.ug_sigla === 'DDPF') {
         obj.ug_sigla = 'DPPF';
       }
+      obj.qtd_bens_cadastrados = parseInt(obj.qtd_bens_cadastrados, 10) || 0;
+      obj.qtd_bens_localizados = parseInt(obj.qtd_bens_localizados, 10) || 0;
+      obj.qtd_bens_nao_localizados = parseInt(obj.qtd_bens_nao_localizados, 10) || 0;
       return obj;
     });
   },
@@ -178,6 +181,34 @@ const InventarioModel = {
   },
 
   /**
+   * Garante que as colunas de quantitativo de bens existam no cabeçalho da planilha
+   */
+  _garantirColunasBens: function(sheet, headers, mapCols) {
+    const colunasNecessarias = [
+      'qtd_bens_cadastrados',
+      'qtd_bens_localizados',
+      'qtd_bens_nao_localizados'
+    ];
+    colunasNecessarias.forEach(col => {
+      if (!mapCols[col]) {
+        const novaColIdx = headers.length + 1;
+        sheet.getRange(1, novaColIdx).setValue(col);
+        headers.push(col);
+        mapCols[col] = novaColIdx;
+      }
+    });
+  },
+
+  /**
+   * Normaliza um valor numérico inteiro não negativo
+   */
+  _normalizarInteiroNaoNegativo: function(val) {
+    if (val === '' || val === null || val === undefined) return 0;
+    const n = parseInt(val, 10);
+    return isNaN(n) || n < 0 ? 0 : n;
+  },
+
+  /**
    * Cadastra uma nova UORG vinculada a uma UG
    */
   cadastrarUorg: function(payload) {
@@ -188,10 +219,13 @@ const InventarioModel = {
       throw new Error('A UG e a Sigla da UORG são obrigatórias.');
     }
 
+    this.validarPayload(payload);
+
     const data = sheet.getDataRange().getValues();
     const headers = data[0];
     const mapCols = {};
     headers.forEach((h, idx) => { mapCols[h] = idx + 1; });
+    this._garantirColunasBens(sheet, headers, mapCols);
 
     // Encontrar próximo ID
     let maxId = 0;
@@ -232,6 +266,9 @@ const InventarioModel = {
         case 'relatorio_final_ug': return '';
         case 'status_simplificado': return payload.status_simplificado || 'Não iniciado';
         case 'status_fase': return 'PENDENTE_INICIAL';
+        case 'qtd_bens_cadastrados': return this._normalizarInteiroNaoNegativo(payload.qtd_bens_cadastrados);
+        case 'qtd_bens_localizados': return this._normalizarInteiroNaoNegativo(payload.qtd_bens_localizados);
+        case 'qtd_bens_nao_localizados': return this._normalizarInteiroNaoNegativo(payload.qtd_bens_nao_localizados);
         case 'data_limite_cautela': return CONFIG.PRAZOS.BENS_ACAUTELADOS;
         case 'data_limite_final': return CONFIG.PRAZOS.RELATORIO_FINAL_UG;
         case 'ativo': return 'S';
@@ -306,6 +343,7 @@ const InventarioModel = {
     const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
     const mapCols = {};
     headers.forEach((h, idx) => { mapCols[h] = idx + 1; });
+    this._garantirColunasBens(sheet, headers, mapCols);
 
     const row = uorg.rowIndex;
 
@@ -326,6 +364,15 @@ const InventarioModel = {
     }
     if (payload.status_simplificado !== undefined && mapCols['status_simplificado']) {
       sheet.getRange(row, mapCols['status_simplificado']).setValue(payload.status_simplificado);
+    }
+    if (payload.qtd_bens_cadastrados !== undefined && mapCols['qtd_bens_cadastrados']) {
+      sheet.getRange(row, mapCols['qtd_bens_cadastrados']).setValue(this._normalizarInteiroNaoNegativo(payload.qtd_bens_cadastrados));
+    }
+    if (payload.qtd_bens_localizados !== undefined && mapCols['qtd_bens_localizados']) {
+      sheet.getRange(row, mapCols['qtd_bens_localizados']).setValue(this._normalizarInteiroNaoNegativo(payload.qtd_bens_localizados));
+    }
+    if (payload.qtd_bens_nao_localizados !== undefined && mapCols['qtd_bens_nao_localizados']) {
+      sheet.getRange(row, mapCols['qtd_bens_nao_localizados']).setValue(this._normalizarInteiroNaoNegativo(payload.qtd_bens_nao_localizados));
     }
 
     const dataHora = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm:ss');
@@ -353,6 +400,29 @@ const InventarioModel = {
     }
     if (payload.processo_sei_link && !payload.processo_sei_link.startsWith('http')) {
       throw new Error('O link do processo deve começar com http:// ou https://');
+    }
+
+    const camposBens = ['qtd_bens_cadastrados', 'qtd_bens_localizados', 'qtd_bens_nao_localizados'];
+    camposBens.forEach(campo => {
+      if (payload[campo] !== undefined && payload[campo] !== '') {
+        const val = Number(payload[campo]);
+        if (isNaN(val) || val < 0 || !Number.isInteger(val)) {
+          throw new Error('O campo ' + campo + ' deve ser um número inteiro maior ou igual a zero.');
+        }
+      }
+    });
+
+    if (
+      payload.qtd_bens_cadastrados !== undefined ||
+      payload.qtd_bens_localizados !== undefined ||
+      payload.qtd_bens_nao_localizados !== undefined
+    ) {
+      const cad = this._normalizarInteiroNaoNegativo(payload.qtd_bens_cadastrados);
+      const loc = this._normalizarInteiroNaoNegativo(payload.qtd_bens_localizados);
+      const nLoc = this._normalizarInteiroNaoNegativo(payload.qtd_bens_nao_localizados);
+      if (cad > 0 && (loc + nLoc) > cad) {
+        throw new Error('A soma de bens localizados e não localizados (' + (loc + nLoc) + ') não pode exceder os bens cadastrados (' + cad + ').');
+      }
     }
   },
 
@@ -387,6 +457,7 @@ const InventarioModel = {
       'uorg_codigo', 'uorg_sigla', 'comissao_designacao', 'processo_sei',
       'processo_sei_link', 'bens_acautelados_doc', 'bens_acautelados_link',
       'relatorios_sgp', 'relatorio_uorg', 'relatorio_final_ug',
+      'qtd_bens_cadastrados', 'qtd_bens_localizados', 'qtd_bens_nao_localizados',
       'status_simplificado', 'status_fase', 'data_limite_cautela', 'data_limite_final',
       'ativo', 'atualizado_em', 'usuario_editor'
     ];
@@ -396,6 +467,7 @@ const InventarioModel = {
       item.uorg_codigo, item.uorg_sigla, item.comissao_designacao, item.processo_sei,
       item.processo_sei_link, item.bens_acautelados_doc, item.bens_acautelados_link,
       item.relatorios_sgp, item.relatorio_uorg, item.relatorio_final_ug,
+      item.qtd_bens_cadastrados || 0, item.qtd_bens_localizados || 0, item.qtd_bens_nao_localizados || 0,
       item.status_simplificado, item.status_fase, item.data_limite_cautela, item.data_limite_final,
       'S',
       Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm:ss'),

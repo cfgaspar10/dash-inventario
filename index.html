@@ -239,6 +239,38 @@
         </div>
       </section>
 
+      <!-- Faixa de Indicadores Patrimoniais (Quantitativo de Bens) -->
+      <section class="bens-kpi-strip" aria-label="Quantitativo de Bens Patrimoniais">
+        <div class="bens-kpi-card bens-cad">
+          <div class="bens-kpi-label"><span>📦</span> Bens Cadastrados</div>
+          <div class="bens-kpi-values">
+            <span class="bens-kpi-val" id="kpi-bens-cad-val">0</span>
+            <span class="bens-kpi-pct" id="kpi-bens-cad-sub">Total no escopo</span>
+          </div>
+        </div>
+        <div class="bens-kpi-card bens-loc">
+          <div class="bens-kpi-label"><span>✅</span> Bens Localizados</div>
+          <div class="bens-kpi-values">
+            <span class="bens-kpi-val" id="kpi-bens-loc-val">0</span>
+            <span class="bens-kpi-pct" id="kpi-bens-loc-pct">0.0%</span>
+          </div>
+        </div>
+        <div class="bens-kpi-card bens-nloc">
+          <div class="bens-kpi-label"><span>⚠️</span> Bens Não Localizados</div>
+          <div class="bens-kpi-values">
+            <span class="bens-kpi-val" id="kpi-bens-nloc-val">0</span>
+            <span class="bens-kpi-pct" id="kpi-bens-nloc-pct">0.0%</span>
+          </div>
+        </div>
+        <div class="bens-kpi-card bens-pend">
+          <div class="bens-kpi-label"><span>🔍</span> Pendentes de Conferência</div>
+          <div class="bens-kpi-values">
+            <span class="bens-kpi-val" id="kpi-bens-pend-val">0</span>
+            <span class="bens-kpi-pct" id="kpi-bens-pend-pct">0.0%</span>
+          </div>
+        </div>
+      </section>
+
       <!-- Barra de Progresso Geral Consolidada -->
       <section class="progress-container">
         <div class="progress-header">
@@ -366,6 +398,7 @@
                 <th>Status</th>
                 <th>Processo SEI</th>
                 <th>Bens Acautelados</th>
+                <th>Bens (Cad. / Loc. / N.Loc.)</th>
                 <th>Ações</th>
               </tr>
             </thead>
@@ -492,6 +525,38 @@
                 <span class="helper">Prazo Limite: 30/11/2026</span>
               </label>
               <input type="text" id="form-uorg-rel-fin" class="form-input" placeholder="Número SEI do Relatório Final da UG">
+            </div>
+
+            <!-- Subseção: Quantitativo de Bens Patrimoniais -->
+            <div class="form-group full-width bens-form-box">
+              <div class="bens-form-header">
+                <div>
+                  <div class="bens-form-title">📦 Quantitativo de Bens Patrimoniais da UORG</div>
+                  <div class="bens-form-sub" id="gestao-bens-resumo">Informe os totais apurados no inventário físico da unidade.</div>
+                </div>
+                <div class="bens-form-tools">
+                  <button type="button" id="btn-calc-bens-gestao" class="btn-action btn-xs" title="Calcular Não Localizados = Cadastrados - Localizados">
+                    ⚡ Calcular Não Loc.
+                  </button>
+                  <button type="button" id="btn-zerar-bens-gestao" class="btn-action btn-xs" title="Zerar os três quantitativos para 0">
+                    🧹 Zerar
+                  </button>
+                </div>
+              </div>
+              <div class="bens-inputs-grid">
+                <div class="form-group">
+                  <label class="form-label" for="form-uorg-bens-cad">Bens Cadastrados</label>
+                  <input type="number" id="form-uorg-bens-cad" class="form-input" min="0" step="1" value="0">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="form-uorg-bens-loc">Bens Localizados</label>
+                  <input type="number" id="form-uorg-bens-loc" class="form-input" min="0" step="1" value="0">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="form-uorg-bens-nloc">Bens Não Localizados</label>
+                  <input type="number" id="form-uorg-bens-nloc" class="form-input" min="0" step="1" value="0">
+                </div>
+              </div>
             </div>
           </div>
 
@@ -645,6 +710,20 @@
               <div class="form-group">
                 <label class="form-label" for="nova-uorg-proc">Processo SEI Inicial (Opcional)</label>
                 <input type="text" id="nova-uorg-proc" class="form-input" placeholder="08016.xxxxxx/2026-xx">
+              </div>
+              <div class="form-group full-width bens-inputs-grid" style="margin-top: 4px;">
+                <div class="form-group">
+                  <label class="form-label" for="nova-uorg-bens-cad">Bens Cadastrados (Opcional)</label>
+                  <input type="number" id="nova-uorg-bens-cad" class="form-input" min="0" step="1" value="0">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="nova-uorg-bens-loc">Bens Localizados (Opcional)</label>
+                  <input type="number" id="nova-uorg-bens-loc" class="form-input" min="0" step="1" value="0">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="nova-uorg-bens-nloc">Bens Não Localizados (Opcional)</label>
+                  <input type="number" id="nova-uorg-bens-nloc" class="form-input" min="0" step="1" value="0">
+                </div>
               </div>
             </div>
             <div class="form-actions">
@@ -1021,6 +1100,51 @@
         <div class="confirm-modal-actions" style="margin-top: 20px; padding: 0;">
           <button type="button" id="btn-cancelar-alterar-senha" class="confirm-btn-cancel">Cancelar</button>
           <button type="submit" id="btn-confirmar-alterar-senha" class="confirm-btn-confirm" style="background: var(--primary); color: #ffffff;">Alterar Senha</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal de Edição Rápida de Quantitativo de Bens -->
+  <div class="modal-overlay" id="modal-bens-overlay">
+    <div class="confirm-modal-card" style="max-width: 500px; text-align: left;">
+      <div class="modal-header" style="padding: 16px 20px; border-radius: var(--radius-lg) var(--radius-lg) 0 0;">
+        <div>
+          <h3 style="font-size: 16px; margin: 0; color: #ffffff; display: flex; align-items: center; gap: 8px;">
+            <span>📦</span> Quantitativo de Bens da UORG
+          </h3>
+          <p id="modal-bens-subtitle" style="font-size: 12px; color: #cbd5e1; margin-top: 2px;"></p>
+        </div>
+        <button class="modal-close" id="modal-bens-close">&times;</button>
+      </div>
+      <form id="form-bens-rapido-modal" style="padding: 20px;">
+        <input type="hidden" id="modal-bens-uorg-id">
+        <div class="bens-inputs-grid">
+          <div class="form-group">
+            <label class="form-label" for="modal-bens-cad">Cadastrados</label>
+            <input type="number" id="modal-bens-cad" class="form-input" min="0" step="1" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="modal-bens-loc">Localizados</label>
+            <input type="number" id="modal-bens-loc" class="form-input" min="0" step="1" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="modal-bens-nloc">Não Localizados</label>
+            <input type="number" id="modal-bens-nloc" class="form-input" min="0" step="1" required>
+          </div>
+        </div>
+        <div id="modal-bens-resumo" class="bens-form-sub" style="margin-top: 10px;"></div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px;">
+          <button type="button" id="btn-calc-bens-modal" class="btn-action btn-xs">
+            ⚡ Calcular Não Loc.
+          </button>
+          <button type="button" id="btn-zerar-bens-modal" class="btn-action btn-xs">
+            🧹 Zerar Quantitativos
+          </button>
+        </div>
+        <div class="confirm-modal-actions" style="margin-top: 20px; padding: 0;">
+          <button type="button" id="btn-cancelar-bens-modal" class="confirm-btn-cancel">Cancelar</button>
+          <button type="submit" id="btn-salvar-bens-modal" class="confirm-btn-confirm" style="background: var(--primary); color: #ffffff;">💾 Salvar Quantitativos</button>
         </div>
       </form>
     </div>

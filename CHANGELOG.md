@@ -6,6 +6,14 @@ Todas as mudanças relevantes deste projeto serão documentadas neste arquivo, s
 
 ## [Não lançado]
 
+### Adicionado
+- **Quantitativo de Bens Patrimoniais por UORG:** Inclusão dos campos `qtd_bens_cadastrados`, `qtd_bens_localizados` e `qtd_bens_nao_localizados` em `src/gas/Models.js` (com criação automática das colunas na planilha), `data/seeds/schema_oracle.sql`, `index.html`, `src/styles.css` e `src/app.js`.
+- **Dashboard Patrimonial:** Faixa de KPIs de bens (Cadastrados, Localizados, Não Localizados e Pendentes de Conferência), resumo nos cards por UG, coluna dedicada na tabela principal, exportação CSV/XLSX e resumo no relatório PDF.
+- **CRUD Prático de Bens:** Seção dedicada no Módulo de Gestão Operacional, campos opcionais no cadastro de nova UORG, mini-modal de edição rápida direto na tabela do Dashboard, cálculo automático de não localizados e botão para zerar quantitativos.
+
+### Alterado
+- Atualização de `CACHE_NAME` em `sw.js` para `senappen-inventario-v2.4` e ressincronização de `src/gas/{index,app,styles}.html` via `scripts/sync-gas.js`.
+
 ### Documentação
 - Atualização de `README.md` e `agent.md` para refletir a arquitetura real em produção (PWA + Vercel Gateway + GAS + Google Sheets).
 - Alinhamento do diagrama ER no `agent.md` com as 7 abas de `CONFIG.ABAS` (`tb_ciclo_inventario`, `tb_ug`, `tb_inventario_acompanhamento`, `tb_comissao_membro`, `tb_capacitacao`, `tb_cronograma`, `tb_usuario`).

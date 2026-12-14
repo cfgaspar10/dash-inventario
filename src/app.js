@@ -146,6 +146,9 @@ document.addEventListener('DOMContentLoaded', () => {
     novaUorgCodigo: document.getElementById('nova-uorg-codigo'),
     novaUorgSigla: document.getElementById('nova-uorg-sigla'),
     novaUorgProc: document.getElementById('nova-uorg-proc'),
+    novaUorgBensCad: document.getElementById('nova-uorg-bens-cad'),
+    novaUorgBensLoc: document.getElementById('nova-uorg-bens-loc'),
+    novaUorgBensNloc: document.getElementById('nova-uorg-bens-nloc'),
     tableConfigUorgsBody: document.getElementById('table-config-uorgs-body'),
     configUorgSearch: document.getElementById('config-uorg-search'),
     configUorgFiltroUg: document.getElementById('config-uorg-filtro-ug'),
@@ -186,6 +189,16 @@ document.addEventListener('DOMContentLoaded', () => {
     kpiProcessadoPct: document.getElementById('kpi-processado-pct'),
     kpiRestaVal: document.getElementById('kpi-resta-val'),
     kpiRestaSubtitle: document.getElementById('kpi-resta-sub'),
+
+    // KPIs Patrimoniais (Bens)
+    kpiBensCadVal: document.getElementById('kpi-bens-cad-val'),
+    kpiBensCadSub: document.getElementById('kpi-bens-cad-sub'),
+    kpiBensLocVal: document.getElementById('kpi-bens-loc-val'),
+    kpiBensLocPct: document.getElementById('kpi-bens-loc-pct'),
+    kpiBensNlocVal: document.getElementById('kpi-bens-nloc-val'),
+    kpiBensNlocPct: document.getElementById('kpi-bens-nloc-pct'),
+    kpiBensPendVal: document.getElementById('kpi-bens-pend-val'),
+    kpiBensPendPct: document.getElementById('kpi-bens-pend-pct'),
 
     // Barra de Progresso
     segNaoIniciado: document.getElementById('seg-nao-iniciado'),
@@ -231,8 +244,29 @@ document.addEventListener('DOMContentLoaded', () => {
     inputFormRelUorg: document.getElementById('form-uorg-rel-uorg'),
     inputFormRelFin: document.getElementById('form-uorg-rel-fin'),
     selectFormStatus: document.getElementById('form-uorg-status'),
+    inputFormBensCad: document.getElementById('form-uorg-bens-cad'),
+    inputFormBensLoc: document.getElementById('form-uorg-bens-loc'),
+    inputFormBensNloc: document.getElementById('form-uorg-bens-nloc'),
+    gestaoBensResumo: document.getElementById('gestao-bens-resumo'),
+    btnCalcBensGestao: document.getElementById('btn-calc-bens-gestao'),
+    btnZerarBensGestao: document.getElementById('btn-zerar-bens-gestao'),
     btnSalvarGestao: document.getElementById('btn-salvar-gestao'),
     btnCancelarGestao: document.getElementById('btn-cancelar-gestao'),
+
+    // Modal de Edição Rápida de Bens
+    modalBensOverlay: document.getElementById('modal-bens-overlay'),
+    modalBensClose: document.getElementById('modal-bens-close'),
+    modalBensSubtitle: document.getElementById('modal-bens-subtitle'),
+    formBensRapidoModal: document.getElementById('form-bens-rapido-modal'),
+    modalBensUorgId: document.getElementById('modal-bens-uorg-id'),
+    modalBensCad: document.getElementById('modal-bens-cad'),
+    modalBensLoc: document.getElementById('modal-bens-loc'),
+    modalBensNloc: document.getElementById('modal-bens-nloc'),
+    modalBensResumo: document.getElementById('modal-bens-resumo'),
+    btnCalcBensModal: document.getElementById('btn-calc-bens-modal'),
+    btnZerarBensModal: document.getElementById('btn-zerar-bens-modal'),
+    btnCancelarBensModal: document.getElementById('btn-cancelar-bens-modal'),
+    btnSalvarBensModal: document.getElementById('btn-salvar-bens-modal'),
 
     // Modal Detalhes
     modalOverlay: document.getElementById('modal-overlay'),
@@ -1003,6 +1037,57 @@ document.addEventListener('DOMContentLoaded', () => {
       switchView('dashboard');
     });
 
+    // Ferramentas de quantitativo de bens no formulário de gestão
+    [elements.inputFormBensCad, elements.inputFormBensLoc, elements.inputFormBensNloc].forEach(inp => {
+      if (inp) {
+        inp.addEventListener('input', () => {
+          atualizarResumoBensUI(elements.inputFormBensCad, elements.inputFormBensLoc, elements.inputFormBensNloc, elements.gestaoBensResumo);
+        });
+      }
+    });
+    if (elements.btnCalcBensGestao) {
+      elements.btnCalcBensGestao.addEventListener('click', () => {
+        aplicarCalculoNaoLocalizados(elements.inputFormBensCad, elements.inputFormBensLoc, elements.inputFormBensNloc, elements.gestaoBensResumo);
+      });
+    }
+    if (elements.btnZerarBensGestao) {
+      elements.btnZerarBensGestao.addEventListener('click', () => {
+        zerarCamposBens(elements.inputFormBensCad, elements.inputFormBensLoc, elements.inputFormBensNloc, elements.gestaoBensResumo);
+      });
+    }
+
+    // Modal Rápido de Quantitativo de Bens
+    if (elements.modalBensClose) elements.modalBensClose.addEventListener('click', fecharModalBensRapido);
+    if (elements.btnCancelarBensModal) elements.btnCancelarBensModal.addEventListener('click', fecharModalBensRapido);
+    if (elements.modalBensOverlay) {
+      elements.modalBensOverlay.addEventListener('click', (e) => {
+        if (e.target === elements.modalBensOverlay) fecharModalBensRapido();
+      });
+    }
+    [elements.modalBensCad, elements.modalBensLoc, elements.modalBensNloc].forEach(inp => {
+      if (inp) {
+        inp.addEventListener('input', () => {
+          atualizarResumoBensUI(elements.modalBensCad, elements.modalBensLoc, elements.modalBensNloc, elements.modalBensResumo);
+        });
+      }
+    });
+    if (elements.btnCalcBensModal) {
+      elements.btnCalcBensModal.addEventListener('click', () => {
+        aplicarCalculoNaoLocalizados(elements.modalBensCad, elements.modalBensLoc, elements.modalBensNloc, elements.modalBensResumo);
+      });
+    }
+    if (elements.btnZerarBensModal) {
+      elements.btnZerarBensModal.addEventListener('click', () => {
+        zerarCamposBens(elements.modalBensCad, elements.modalBensLoc, elements.modalBensNloc, elements.modalBensResumo);
+      });
+    }
+    if (elements.formBensRapidoModal) {
+      elements.formBensRapidoModal.addEventListener('submit', (e) => {
+        e.preventDefault();
+        salvarModalBensRapido();
+      });
+    }
+
     const btnVoltarDash = document.getElementById('btn-voltar-dashboard');
     if (btnVoltarDash) {
       btnVoltarDash.addEventListener('click', () => {
@@ -1169,14 +1254,73 @@ document.addEventListener('DOMContentLoaded', () => {
     `;
   }
 
+  function parseBensInt(val) {
+    const n = parseInt(val, 10);
+    return isNaN(n) || n < 0 ? 0 : n;
+  }
+
+  function validarQuantitativosBens(cad, loc, nloc) {
+    if (cad < 0 || loc < 0 || nloc < 0) {
+      return 'Os quantitativos de bens não podem ser negativos.';
+    }
+    if (cad > 0 && (loc + nloc) > cad) {
+      return `A soma de localizados (${loc}) + não localizados (${nloc}) excede os bens cadastrados (${cad}).`;
+    }
+    return null;
+  }
+
+  function atualizarResumoBensUI(cadInput, locInput, nlocInput, resumoEl) {
+    if (!resumoEl) return;
+    const cad = parseBensInt(cadInput?.value);
+    const loc = parseBensInt(locInput?.value);
+    const nloc = parseBensInt(nlocInput?.value);
+    const erro = validarQuantitativosBens(cad, loc, nloc);
+
+    if (erro) {
+      resumoEl.textContent = `⚠️ ${erro}`;
+      resumoEl.style.color = '#dc2626';
+      return;
+    }
+
+    resumoEl.style.color = '';
+    if (cad === 0) {
+      resumoEl.textContent = 'Informe os totais apurados no inventário físico da unidade.';
+      return;
+    }
+    const pctLoc = ((loc / cad) * 100).toFixed(1);
+    const pend = Math.max(0, cad - loc - nloc);
+    resumoEl.textContent = `Localizados: ${pctLoc}% • Pendentes de conferência: ${pend.toLocaleString('pt-BR')}`;
+  }
+
+  function aplicarCalculoNaoLocalizados(cadInput, locInput, nlocInput, resumoEl) {
+    const cad = parseBensInt(cadInput?.value);
+    const loc = parseBensInt(locInput?.value);
+    if (nlocInput) {
+      nlocInput.value = Math.max(0, cad - loc);
+    }
+    atualizarResumoBensUI(cadInput, locInput, nlocInput, resumoEl);
+  }
+
+  function zerarCamposBens(cadInput, locInput, nlocInput, resumoEl) {
+    if (cadInput) cadInput.value = 0;
+    if (locInput) locInput.value = 0;
+    if (nlocInput) nlocInput.value = 0;
+    atualizarResumoBensUI(cadInput, locInput, nlocInput, resumoEl);
+  }
+
   function renderMetrics() {
     const total = state.filteredData.length;
     let naoIniciado = 0, emAndamento = 0, processado = 0;
+    let totalBensCad = 0, totalBensLoc = 0, totalBensNloc = 0;
 
     state.filteredData.forEach(d => {
       if (d.status_simplificado === 'Não iniciado') naoIniciado++;
       else if (d.status_simplificado === 'Em andamento') emAndamento++;
       else if (d.status_simplificado === 'Processado') processado++;
+
+      totalBensCad += parseBensInt(d.qtd_bens_cadastrados);
+      totalBensLoc += parseBensInt(d.qtd_bens_localizados);
+      totalBensNloc += parseBensInt(d.qtd_bens_nao_localizados);
     });
 
     const pctNaoIniciado = total > 0 ? ((naoIniciado / total) * 100).toFixed(1) : '0.0';
@@ -1212,6 +1356,21 @@ document.addEventListener('DOMContentLoaded', () => {
     elements.legNaoIniciado.textContent = `Não iniciado: ${naoIniciado} (${pctNaoIniciado}%)`;
     elements.legEmAndamento.textContent = `Em andamento: ${emAndamento} (${pctEmAndamento}%)`;
     elements.legProcessado.textContent = `Processado: ${processado} (${pctProcessado}%)`;
+
+    // Atualiza KPIs Patrimoniais (Quantitativo de Bens)
+    const totalBensPend = Math.max(0, totalBensCad - totalBensLoc - totalBensNloc);
+    const pctBensLoc = totalBensCad > 0 ? ((totalBensLoc / totalBensCad) * 100).toFixed(1) : '0.0';
+    const pctBensNloc = totalBensCad > 0 ? ((totalBensNloc / totalBensCad) * 100).toFixed(1) : '0.0';
+    const pctBensPend = totalBensCad > 0 ? ((totalBensPend / totalBensCad) * 100).toFixed(1) : '0.0';
+
+    if (elements.kpiBensCadVal) elements.kpiBensCadVal.textContent = totalBensCad.toLocaleString('pt-BR');
+    if (elements.kpiBensCadSub) elements.kpiBensCadSub.textContent = `${total} UORG(s) no filtro`;
+    if (elements.kpiBensLocVal) elements.kpiBensLocVal.textContent = totalBensLoc.toLocaleString('pt-BR');
+    if (elements.kpiBensLocPct) elements.kpiBensLocPct.textContent = `${pctBensLoc}%`;
+    if (elements.kpiBensNlocVal) elements.kpiBensNlocVal.textContent = totalBensNloc.toLocaleString('pt-BR');
+    if (elements.kpiBensNlocPct) elements.kpiBensNlocPct.textContent = `${pctBensNloc}%`;
+    if (elements.kpiBensPendVal) elements.kpiBensPendVal.textContent = totalBensPend.toLocaleString('pt-BR');
+    if (elements.kpiBensPendPct) elements.kpiBensPendPct.textContent = `${pctBensPend}%`;
   }
 
   function renderUgCards() {
@@ -1221,7 +1380,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const ugGroups = {};
     const ugsAtivas = state.ugs.filter(ug => ug.ativo !== 'N');
     ugsAtivas.forEach(ug => {
-      ugGroups[ug.sigla] = { meta: ug, total: 0, naoIniciado: 0, emAndamento: 0, processado: 0 };
+      ugGroups[ug.sigla] = {
+        meta: ug,
+        total: 0,
+        naoIniciado: 0,
+        emAndamento: 0,
+        processado: 0,
+        bensCad: 0,
+        bensLoc: 0,
+        bensNloc: 0
+      };
     });
 
     let totalUorgsDiretoria = 0;
@@ -1235,6 +1403,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (item.status_simplificado === 'Não iniciado') ugGroups[item.ug_sigla].naoIniciado++;
         else if (item.status_simplificado === 'Em andamento') ugGroups[item.ug_sigla].emAndamento++;
         else if (item.status_simplificado === 'Processado') ugGroups[item.ug_sigla].processado++;
+
+        ugGroups[item.ug_sigla].bensCad += parseBensInt(item.qtd_bens_cadastrados);
+        ugGroups[item.ug_sigla].bensLoc += parseBensInt(item.qtd_bens_localizados);
+        ugGroups[item.ug_sigla].bensNloc += parseBensInt(item.qtd_bens_nao_localizados);
 
         if (item.ug_tipo === 'DIRETORIA') totalUorgsDiretoria++;
         else totalUorgsPf++;
@@ -1265,6 +1437,11 @@ document.addEventListener('DOMContentLoaded', () => {
           <span>Total: <strong>${ug.total}</strong></span>
           <span>Em andamento: <strong style="color: var(--status-em-andamento)">${ug.emAndamento}</strong></span>
           <span>Não iniciado: <strong style="color: var(--status-nao-iniciado)">${ug.naoIniciado}</strong></span>
+        </div>
+        <div class="ug-card-bens">
+          <span>📦 Cad.: <strong>${ug.bensCad.toLocaleString('pt-BR')}</strong></span>
+          <span>✅ Loc.: <strong style="color: #166534">${ug.bensLoc.toLocaleString('pt-BR')}</strong></span>
+          <span>⚠️ N.Loc.: <strong style="color: #991b1b">${ug.bensNloc.toLocaleString('pt-BR')}</strong></span>
         </div>
         <div class="progress-bar-multi" style="height: 8px;">
           <div class="progress-segment nao-iniciado" style="width: ${pctNaoIni}%"></div>
@@ -1337,6 +1514,9 @@ document.addEventListener('DOMContentLoaded', () => {
       bens_acautelados_doc: item.bens_acautelados_doc || '',
       relatorio_uorg: item.relatorio_uorg || '',
       relatorio_final_ug: item.relatorio_final_ug || '',
+      qtd_bens_cadastrados: parseBensInt(item.qtd_bens_cadastrados),
+      qtd_bens_localizados: parseBensInt(item.qtd_bens_localizados),
+      qtd_bens_nao_localizados: parseBensInt(item.qtd_bens_nao_localizados),
       status_simplificado: novoStatus
     };
 
@@ -1363,7 +1543,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (state.filteredData.length === 0) {
       elements.tableBody.innerHTML = `
         <tr>
-          <td colspan="8" style="text-align: center; padding: 32px; color: var(--text-muted)">
+          <td colspan="9" style="text-align: center; padding: 32px; color: var(--text-muted)">
             Nenhuma UORG encontrada com os filtros selecionados.
           </td>
         </tr>
@@ -1399,6 +1579,18 @@ document.addEventListener('DOMContentLoaded', () => {
         </span>
       `;
 
+      const bensCad = parseBensInt(item.qtd_bens_cadastrados);
+      const bensLoc = parseBensInt(item.qtd_bens_localizados);
+      const bensNloc = parseBensInt(item.qtd_bens_nao_localizados);
+      const bensCellHtml = `
+        <div class="bens-cell" title="Cadastrados: ${bensCad} | Localizados: ${bensLoc} | Não Localizados: ${bensNloc}">
+          <span class="bens-badge">${bensCad}</span>
+          <span class="bens-badge loc">${bensLoc}</span>
+          <span class="bens-badge nloc">${bensNloc}</span>
+          ${podeEditar ? `<button type="button" class="btn-action btn-xs btn-edit-bens" data-id="${item.id}" title="Edição rápida de quantitativos">📦</button>` : ''}
+        </div>
+      `;
+
       tr.innerHTML = `
         <td style="font-weight: 700; color: var(--primary)">${item.ug_sigla}</td>
         <td style="font-family: var(--font-mono); font-weight: 600">${item.uorg_codigo || '-'}</td>
@@ -1406,6 +1598,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <td>${statusHtml}</td>
         <td>${procHtml}</td>
         <td>${cautelaHtml}</td>
+        <td>${bensCellHtml}</td>
         <td>
           <button class="btn-action btn-edit-row" data-id="${item.id}" style="padding: 4px 10px; font-size: 12px">
             ✏️ Editar
@@ -1419,6 +1612,14 @@ document.addEventListener('DOMContentLoaded', () => {
         selectStatus.addEventListener('change', (e) => {
           e.stopPropagation();
           atualizarStatusUorgRapido(item.id, e.target.value);
+        });
+      }
+
+      const btnBens = tr.querySelector('.btn-edit-bens');
+      if (btnBens) {
+        btnBens.addEventListener('click', (e) => {
+          e.stopPropagation();
+          abrirModalBensRapido(item.id);
         });
       }
 
@@ -1463,6 +1664,10 @@ document.addEventListener('DOMContentLoaded', () => {
     elements.inputFormRelUorg.value = item.relatorio_uorg || '';
     elements.inputFormRelFin.value = item.relatorio_final_ug || '';
     elements.selectFormStatus.value = item.status_simplificado || 'Não iniciado';
+    if (elements.inputFormBensCad) elements.inputFormBensCad.value = parseBensInt(item.qtd_bens_cadastrados);
+    if (elements.inputFormBensLoc) elements.inputFormBensLoc.value = parseBensInt(item.qtd_bens_localizados);
+    if (elements.inputFormBensNloc) elements.inputFormBensNloc.value = parseBensInt(item.qtd_bens_nao_localizados);
+    atualizarResumoBensUI(elements.inputFormBensCad, elements.inputFormBensLoc, elements.inputFormBensNloc, elements.gestaoBensResumo);
 
     // Controle de Permissão por Perfil
     const user = state.usuarioLogado;
@@ -1477,6 +1682,11 @@ document.addEventListener('DOMContentLoaded', () => {
     elements.inputFormRelUorg.disabled = !podeEditar;
     elements.inputFormRelFin.disabled = !podeEditar;
     elements.selectFormStatus.disabled = !podeEditar;
+    if (elements.inputFormBensCad) elements.inputFormBensCad.disabled = !podeEditar;
+    if (elements.inputFormBensLoc) elements.inputFormBensLoc.disabled = !podeEditar;
+    if (elements.inputFormBensNloc) elements.inputFormBensNloc.disabled = !podeEditar;
+    if (elements.btnCalcBensGestao) elements.btnCalcBensGestao.style.display = podeEditar ? 'inline-flex' : 'none';
+    if (elements.btnZerarBensGestao) elements.btnZerarBensGestao.style.display = podeEditar ? 'inline-flex' : 'none';
 
     if (elements.btnSalvarGestao) {
       elements.btnSalvarGestao.style.display = podeEditar ? 'inline-flex' : 'none';
@@ -1501,6 +1711,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const id = parseInt(elements.inputFormId.value, 10);
     if (!id) return;
 
+    const qtdCad = parseBensInt(elements.inputFormBensCad?.value);
+    const qtdLoc = parseBensInt(elements.inputFormBensLoc?.value);
+    const qtdNloc = parseBensInt(elements.inputFormBensNloc?.value);
+    const erroBens = validarQuantitativosBens(qtdCad, qtdLoc, qtdNloc);
+    if (erroBens) {
+      showToast(erroBens, 'error');
+      return;
+    }
+
     const payload = {
       id: id,
       processo_sei: elements.inputFormProc.value.trim(),
@@ -1508,6 +1727,9 @@ document.addEventListener('DOMContentLoaded', () => {
       bens_acautelados_doc: elements.inputFormCautela.value.trim(),
       relatorio_uorg: elements.inputFormRelUorg.value.trim(),
       relatorio_final_ug: elements.inputFormRelFin.value.trim(),
+      qtd_bens_cadastrados: qtdCad,
+      qtd_bens_localizados: qtdLoc,
+      qtd_bens_nao_localizados: qtdNloc,
       status_simplificado: elements.selectFormStatus.value
     };
 
@@ -1545,6 +1767,86 @@ document.addEventListener('DOMContentLoaded', () => {
       populateGestaoUorgSelect();
       elements.gestaoSelectUorg.value = id;
     }
+  }
+
+  function abrirModalBensRapido(id) {
+    const item = state.allData.find(d => d.id === id);
+    if (!item || !elements.modalBensOverlay) return;
+    if (!usuarioPodeEditarUorg(item)) {
+      showToast('Você não possui permissão para alterar quantitativos desta UORG.', 'error');
+      return;
+    }
+
+    elements.modalBensUorgId.value = item.id;
+    elements.modalBensSubtitle.textContent = `${item.ug_sigla} — ${item.uorg_sigla} (Cód. ${item.uorg_codigo || '-'})`;
+    elements.modalBensCad.value = parseBensInt(item.qtd_bens_cadastrados);
+    elements.modalBensLoc.value = parseBensInt(item.qtd_bens_localizados);
+    elements.modalBensNloc.value = parseBensInt(item.qtd_bens_nao_localizados);
+    atualizarResumoBensUI(elements.modalBensCad, elements.modalBensLoc, elements.modalBensNloc, elements.modalBensResumo);
+    elements.modalBensOverlay.classList.add('active');
+  }
+
+  function fecharModalBensRapido() {
+    if (elements.modalBensOverlay) {
+      elements.modalBensOverlay.classList.remove('active');
+    }
+  }
+
+  function salvarModalBensRapido() {
+    const id = parseInt(elements.modalBensUorgId?.value, 10);
+    const item = state.allData.find(d => d.id === id);
+    if (!item) return;
+
+    const qtdCad = parseBensInt(elements.modalBensCad?.value);
+    const qtdLoc = parseBensInt(elements.modalBensLoc?.value);
+    const qtdNloc = parseBensInt(elements.modalBensNloc?.value);
+    const erroBens = validarQuantitativosBens(qtdCad, qtdLoc, qtdNloc);
+    if (erroBens) {
+      showToast(erroBens, 'error');
+      return;
+    }
+
+    const payload = {
+      id: id,
+      processo_sei: item.processo_sei || '',
+      processo_sei_link: item.processo_sei_link || '',
+      bens_acautelados_doc: item.bens_acautelados_doc || '',
+      relatorio_uorg: item.relatorio_uorg || '',
+      relatorio_final_ug: item.relatorio_final_ug || '',
+      qtd_bens_cadastrados: qtdCad,
+      qtd_bens_localizados: qtdLoc,
+      qtd_bens_nao_localizados: qtdNloc,
+      status_simplificado: item.status_simplificado || 'Não iniciado'
+    };
+
+    const btn = elements.btnSalvarBensModal;
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'Salvando...';
+    }
+
+    ApiClient.executar('salvarUorg', { uorg: payload })
+      .then((res) => {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '💾 Salvar Quantitativos';
+        }
+        if (res && res.status === 'success') {
+          atualizarItemNoEstadoLocal(id, payload);
+          fecharModalBensRapido();
+          showToast(`✓ Quantitativos de ${item.uorg_sigla} atualizados!`, 'success');
+          carregarDadosDoBancoGoogle();
+        } else {
+          showToast('Erro ao salvar: ' + ((res && res.mensagem) || 'Erro desconhecido'), 'error');
+        }
+      })
+      .catch((err) => {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '💾 Salvar Quantitativos';
+        }
+        showToast('Erro de comunicação: ' + err.toString(), 'error');
+      });
   }
 
   function showToast(message, type = 'success') {
@@ -1722,6 +2024,15 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
       </div>
 
+      <div class="detail-row">
+        <span class="detail-label">Quantitativo de Bens Patrimoniais</span>
+        <div class="detail-value" style="display: flex; gap: 12px; flex-wrap: wrap;">
+          <span>📦 Cadastrados: <strong>${parseBensInt(item.qtd_bens_cadastrados).toLocaleString('pt-BR')}</strong></span>
+          <span>✅ Localizados: <strong style="color: #166534">${parseBensInt(item.qtd_bens_localizados).toLocaleString('pt-BR')}</strong></span>
+          <span>⚠️ Não Localizados: <strong style="color: #991b1b">${parseBensInt(item.qtd_bens_nao_localizados).toLocaleString('pt-BR')}</strong></span>
+        </div>
+      </div>
+
       <div style="margin-top: 20px; display: flex; justify-content: flex-end;">
         <button id="btn-modal-edit" class="btn-action btn-primary">
           ✏️ Editar Todos os Dados da UORG
@@ -1765,7 +2076,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const dataStr = new Date().toISOString().slice(0, 10);
     const headers = [
       'UG', 'Nome_UG', 'Codigo_UORG', 'SETOR_SIGLA', 'Status_Fase',
-      'Processo_SEI', 'Link_SEI', 'Bens_Acautelados', 'Relatorio_UORG', 'Relatorio_Final_UG'
+      'Processo_SEI', 'Link_SEI', 'Bens_Acautelados', 'Relatorio_UORG', 'Relatorio_Final_UG',
+      'Bens_Cadastrados', 'Bens_Localizados', 'Bens_Nao_Localizados'
     ];
     const rows = state.filteredData.map(d => [
       `"${(d.ug_sigla || '').replace(/"/g, '""')}"`,
@@ -1777,7 +2089,10 @@ document.addEventListener('DOMContentLoaded', () => {
       `"${(d.processo_sei_link || '').replace(/"/g, '""')}"`,
       `"${(d.bens_acautelados_doc || '').replace(/"/g, '""')}"`,
       `"${(d.relatorio_uorg || '').replace(/"/g, '""')}"`,
-      `"${(d.relatorio_final_ug || '').replace(/"/g, '""')}"`
+      `"${(d.relatorio_final_ug || '').replace(/"/g, '""')}"`,
+      parseBensInt(d.qtd_bens_cadastrados),
+      parseBensInt(d.qtd_bens_localizados),
+      parseBensInt(d.qtd_bens_nao_localizados)
     ]);
 
     const csvContent = '\uFEFF' + [headers.join(';'), ...rows.map(r => r.join(';'))].join('\n');
@@ -1817,7 +2132,10 @@ document.addEventListener('DOMContentLoaded', () => {
       'Link Direto do SEI': item.processo_sei_link || '',
       'Declaração de Bens Acautelados': item.bens_acautelados_doc || '',
       'Relatório Setorial da UORG': item.relatorio_uorg || '',
-      'Relatório Final Consolidado da UG': item.relatorio_final_ug || ''
+      'Relatório Final Consolidado da UG': item.relatorio_final_ug || '',
+      'Bens Cadastrados': parseBensInt(item.qtd_bens_cadastrados),
+      'Bens Localizados': parseBensInt(item.qtd_bens_localizados),
+      'Bens Não Localizados': parseBensInt(item.qtd_bens_nao_localizados)
     }));
 
     // Cria a planilha e a pasta de trabalho (Workbook)
@@ -1834,7 +2152,10 @@ document.addEventListener('DOMContentLoaded', () => {
       { wch: 45 }, // Link Direto do SEI
       { wch: 35 }, // Declaração de Bens Acautelados
       { wch: 28 }, // Relatório Setorial da UORG
-      { wch: 28 }  // Relatório Final Consolidado da UG
+      { wch: 28 }, // Relatório Final Consolidado da UG
+      { wch: 18 }, // Bens Cadastrados
+      { wch: 18 }, // Bens Localizados
+      { wch: 20 }  // Bens Não Localizados
     ];
 
     const wb = XLSX.utils.book_new();
@@ -1913,10 +2234,15 @@ document.addEventListener('DOMContentLoaded', () => {
     // Totais e percentuais
     const total = dataset.length;
     let naoIniciado = 0, emAndamento = 0, processado = 0;
+    let pdfBensCad = 0, pdfBensLoc = 0, pdfBensNloc = 0;
     dataset.forEach(d => {
       if (d.status_simplificado === 'Não iniciado') naoIniciado++;
       else if (d.status_simplificado === 'Em andamento') emAndamento++;
       else if (d.status_simplificado === 'Processado') processado++;
+
+      pdfBensCad += parseBensInt(d.qtd_bens_cadastrados);
+      pdfBensLoc += parseBensInt(d.qtd_bens_localizados);
+      pdfBensNloc += parseBensInt(d.qtd_bens_nao_localizados);
     });
 
     const pctNaoIniciado = total > 0 ? ((naoIniciado / total) * 100).toFixed(1) : '0.0';
@@ -2028,6 +2354,11 @@ document.addEventListener('DOMContentLoaded', () => {
         <span>🟡 Em andamento: ${emAndamento} (${pctEmAndamento}%)</span>
         <span>🟢 Processado: ${processado} (${pctProcessado}%)</span>
         <span>⏳ Restam: ${restante} (${pctRestante}%)</span>
+      </div>
+      <div class="pdf-progress-legend" style="margin-top: 6px; padding-top: 6px; border-top: 1px dashed #cbd5e1;">
+        <span>📦 Bens Cadastrados: <strong>${pdfBensCad.toLocaleString('pt-BR')}</strong></span>
+        <span>✅ Localizados: <strong>${pdfBensLoc.toLocaleString('pt-BR')}</strong></span>
+        <span>⚠️ Não Localizados: <strong>${pdfBensNloc.toLocaleString('pt-BR')}</strong></span>
       </div>
 
       <div class="pdf-section-title">Detalhamento Comparativo por Unidade Gestora (UG)</div>
@@ -2462,9 +2793,18 @@ document.addEventListener('DOMContentLoaded', () => {
     const codigo = elements.novaUorgCodigo.value.trim();
     const sigla = elements.novaUorgSigla.value.trim().toUpperCase();
     const processoSei = elements.novaUorgProc.value.trim();
+    const qtdCad = parseBensInt(elements.novaUorgBensCad?.value);
+    const qtdLoc = parseBensInt(elements.novaUorgBensLoc?.value);
+    const qtdNloc = parseBensInt(elements.novaUorgBensNloc?.value);
 
     if (!ugSigla || !sigla) {
       showToast('Selecione a UG e informe a Sigla da nova UORG!', 'error');
+      return;
+    }
+
+    const erroBens = validarQuantitativosBens(qtdCad, qtdLoc, qtdNloc);
+    if (erroBens) {
+      showToast(erroBens, 'error');
       return;
     }
 
@@ -2474,7 +2814,10 @@ document.addEventListener('DOMContentLoaded', () => {
       ug_nome: ugObj ? ugObj.nome : ugSigla,
       uorg_codigo: codigo ? parseInt(codigo, 10) : '',
       uorg_sigla: sigla,
-      processo_sei: processoSei
+      processo_sei: processoSei,
+      qtd_bens_cadastrados: qtdCad,
+      qtd_bens_localizados: qtdLoc,
+      qtd_bens_nao_localizados: qtdNloc
     };
 
     const btn = document.getElementById('btn-salvar-nova-uorg');
@@ -2496,6 +2839,9 @@ document.addEventListener('DOMContentLoaded', () => {
         bens_acautelados_doc: '',
         relatorio_uorg: '',
         relatorio_final_ug: '',
+        qtd_bens_cadastrados: payload.qtd_bens_cadastrados || 0,
+        qtd_bens_localizados: payload.qtd_bens_localizados || 0,
+        qtd_bens_nao_localizados: payload.qtd_bens_nao_localizados || 0,
         status_simplificado: 'Não iniciado',
         ativo: 'S'
       };

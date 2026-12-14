@@ -51,6 +51,9 @@ CREATE TABLE tb_inventario_acompanhamento (
     relatorios_sgp VARCHAR2(100),
     relatorio_uorg VARCHAR2(100),
     relatorio_final_ug VARCHAR2(100),
+    qtd_bens_cadastrados NUMBER(10) DEFAULT 0 NOT NULL CHECK (qtd_bens_cadastrados >= 0),
+    qtd_bens_localizados NUMBER(10) DEFAULT 0 NOT NULL CHECK (qtd_bens_localizados >= 0),
+    qtd_bens_nao_localizados NUMBER(10) DEFAULT 0 NOT NULL CHECK (qtd_bens_nao_localizados >= 0),
     status_fase VARCHAR2(30) DEFAULT 'PENDENTE_INICIAL' CHECK (status_fase IN ('PENDENTE_INICIAL', 'PROCESSO_AUTUADO', 'CAUTELA_INFORMADA', 'EM_RELATORIO', 'CONCLUIDO')),
     observacao VARCHAR2(2000),
     atualizado_em DATE DEFAULT SYSDATE
@@ -97,6 +100,9 @@ SELECT
     a.relatorios_sgp,
     a.relatorio_uorg,
     a.relatorio_final_ug,
+    a.qtd_bens_cadastrados,
+    a.qtd_bens_localizados,
+    a.qtd_bens_nao_localizados,
     a.status_fase,
     CASE 
         WHEN a.status_fase = 'CONCLUIDO' THEN 100

@@ -115,6 +115,9 @@ erDiagram
         string relatorios_sgp
         string relatorio_uorg
         string relatorio_final_ug
+        number qtd_bens_cadastrados
+        number qtd_bens_localizados
+        number qtd_bens_nao_localizados
         string status_fase
         string observacao
     }
