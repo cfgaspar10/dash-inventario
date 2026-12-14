@@ -25,21 +25,23 @@ O processo de inventário anual envolve a identificação, acautelamento e prest
 A aplicação adota o padrão **MVC (Model-View-Controller)** com navegação em duas abas no topo:
 
 ### 1. 📊 Painel Executivo (Dashboard)
-- 🔴 **Não iniciado:** 32 UORGs (14,3%) — Sem processo autuado ou comissão.
-- 🟡 **Em andamento:** 192 UORGs (85,7%) — Processos autuados e declarações de bens sendo instruídas.
-- 🟢 **Processado:** 0 UORGs (0,0%) — Relatórios finais concluídos (meta final do exercício).
-- ⏳ **Quanto Resta a Processar:** **224 UORGs (100%)** até o encerramento do exercício em 30/11/2026.
-- Linha do tempo oficial com as etapas e responsáveis do Ofício-Circular SEI nº 35011389.
-- Gráficos comparativos por Diretoria e Penitenciária Federal.
+- Indicadores dinâmicos em tempo real consolidados a partir do banco de dados (`tb_inventario_acompanhamento`):
+  - 🔴 **Não iniciado:** UORGs sem processo autuado ou comissão iniciada.
+  - 🟡 **Em andamento:** UORGs com processos autuados e declarações de bens ou relatórios em instrução.
+  - 🟢 **Processado:** UORGs com relatório final concluído e aprovado.
+  - ⏳ **Restante a Processar:** Cálculo automático do saldo pendente até o encerramento do exercício em **30/11/2026**.
+- Linha do tempo oficial (`tb_cronograma`) com as etapas e responsáveis do Ofício-Circular SEI nº 35011389.
+- Gráficos e visões comparativas por Grupo Institucional (Diretorias da Sede vs. Penitenciárias Federais) e por Unidade Gestora (UG).
 
 ### 2. 📝 Módulo de Gestão Operacional (Alimentação Segura)
 - **Elimina a necessidade de editar a planilha diretamente**, prevenindo erros de digitação e exclusão de dados.
-- Permite selecionar qualquer uma das 224 UORGs e atualizar:
+- Controle de acesso autenticado (`tb_usuario`) com perfis de administrador e gestor por UG.
+- Permite selecionar qualquer uma das UORGs e atualizar:
   - Número e Link do Processo SEI
   - Declaração de Bens Acautelados
-  - Relatório da UORG e Relatório Final da UG
+  - Relatórios SGP, Relatório da UORG e Relatório Final da UG
   - Status da Fase (`Não iniciado`, `Em andamento`, `Processado`)
-- Grava imediatamente na planilha `db_inventario` via `google.script.run` com registro automático de auditoria (data/hora e usuário editor).
+- Grava imediatamente na planilha `db_inventario` via API do Google Apps Script (direto via `google.script.run` no GAS ou via gateway `/api/gateway` no PWA Vercel), mantendo consistência com os marcos do ciclo.
 
 ---
 
@@ -76,7 +78,7 @@ A análise técnica aprofundada da planilha original revelou um ecossistema com 
 
 ## 🏛️ Arquitetura da Solução
 
-O projeto adota uma estratégia de **design orientado a banco de dados relacional** desde o primeiro momento. Isso permite rodar a versão inicial no Google Sheets + Apps Script e migrar para o Oracle APEX sem qualquer mudança de modelo conceitual:
+O projeto adota uma estratégia de **design orientado a banco de dados relacional** desde o primeiro momento, permitindo operar a **Fase 1** (PWA na Vercel + Google Apps Script + Google Sheets) e evoluir para a **Fase 2** (Oracle APEX) sem alteração do modelo conceitual:
 
 ```
 [Planilha Excel Bruta]
@@ -84,27 +86,34 @@ O projeto adota uma estratégia de **design orientado a banco de dados relaciona
           ▼ (Sanitização & Extração)
 [Sementes Normalizadas JSON / CSV]
           │
-          ├─────────────────────────────────────────┐
-          ▼                                         ▼
-   [FASE 1: GOOGLE SUITE]                  [FASE 2: ORACLE APEX]
-   Google Sheets (Tabelas 3FN)             Oracle Database (DDL Criado)
-   Google Apps Script (Lógica & SLA)       PL/SQL Packages & Automations
+          ├─────────────────────────────────────────────────────────┐
+          ▼                                                         ▼
+   [FASE 1: PWA + VERCEL + GOOGLE SUITE]                   [FASE 2: ORACLE APEX]
+   Frontend PWA (index.html, src/app.js, sw.js)            Oracle Database (DDL Criado)
+        │ (via /api/gateway.js)                            PL/SQL Packages & Automations
+        ▼
+   Google Apps Script (src/gas/ - MVC + API REST)
+        │
+        ▼
+   Google Sheets (db_inventario - 7 abas normalizadas)
 ```
+
+> Para detalhes técnicos completos sobre o fluxo de requisições, build GAS (`scripts/sync-gas.js`) e camadas, consulte [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md). Para instruções de execução e publicação, consulte [`docs/DEPLOY_E_OPERACAO.md`](docs/DEPLOY_E_OPERACAO.md).
 
 ### Planilha Oficial do Banco de Dados (`db_inventario`)
 - **ID da Planilha:** `16BhZl7wc62AUASvqObESL9gNMItHqQCp5KWMPo6fvnQ`
 - **ID do Projeto Google Apps Script:** `1R3laPMKhQL4a5ZDotJKxT6LDUFvjt8qnAsCJXxMyk3bxwokTZhVCFiXy`
 - **Link Direto:** [db_inventario no Google Sheets](https://docs.google.com/spreadsheets/d/16BhZl7wc62AUASvqObESL9gNMItHqQCp5KWMPo6fvnQ/edit)
 
-### Estrutura Normalizada das Tabelas Criadas na Planilha:
+### Estrutura Normalizada das Tabelas na Planilha (`CONFIG.ABAS`):
 
-1. `tb_ug`: Catálogo das 10 Unidades Gestoras (código, sigla, nome, tipo institucional).
-2. `tb_ciclo_inventario`: Parâmetros do exercício (prazos de cautela, prazo final, processo mãe).
-3. `tb_uorg`: Cadastro unificado das 224 Unidades Organizacionais.
-4. `tb_inventario_acompanhamento`: Tabela fato contendo o status de cada UORG, número do processo SEI, link direto, número da cautela e status de relatórios.
-5. `tb_comissao_membro`: Servidores designados por portaria/despacho, com matrícula SIAPE.
-6. `tb_capacitacao`: Histórico de servidores capacitados.
-7. `vw_dashboard_inventario`: Visão consolidada calculada para relatórios e painéis analíticos.
+1. `tb_ciclo_inventario`: Parâmetros do exercício (prazos de cautela, prazo final, processo mãe, ofício circular).
+2. `tb_ug`: Catálogo das 10 Unidades Gestoras (código, sigla, nome, tipo institucional).
+3. `tb_inventario_acompanhamento`: Tabela fato contendo o cadastro das UORGs, status de cada unidade, número/link do processo SEI, cautela, relatórios e observações.
+4. `tb_comissao_membro`: Servidores designados por portaria/despacho, com matrícula SIAPE.
+5. `tb_capacitacao`: Histórico de servidores capacitados.
+6. `tb_cronograma`: Marcos oficiais de acompanhamento e prazos do exercício.
+7. `tb_usuario`: Cadastro de usuários, perfis de acesso (`ADMIN` / gestor por UG) e credenciais.
 
 ---
 
@@ -112,8 +121,9 @@ O projeto adota uma estratégia de **design orientado a banco de dados relaciona
 
 O sistema foi desenhado para eliminar tabelas estáticas e rotinas manuais:
 - **Separação por Diretoria com Filtro Multinível:** Filtro hierárquico intuitivo: *Grupo Institucional (Diretorias Sede vs Penitenciárias Federais) $\rightarrow$ UG específica $\rightarrow$ UORG*.
-- **Máquina de Estados Automatizada:** O status de cada UORG progride automaticamente conforme os dados são inseridos:
-  - `PENDENTE_INICIAL` $\rightarrow$ `PROCESSO_AUTUADO` $\rightarrow$ `CAUTELA_INFORMADA` $\rightarrow$ `EM_RELATORIO` $\rightarrow$ `CONCLUIDO`.
+- **Classificação de Status em Produção (`CONFIG.STATUS_VALIDOS`):**
+  - `Não iniciado` $\rightarrow$ `Em andamento` $\rightarrow$ `Processado`.
+  - *(Evolução prevista para a próxima etapa: detalhamento granular de subestados e alertas automáticos de SLA por marco).*
 - **Monitoramento Dinâmico de Prazos (SLA):** Sinalização visual em tempo real para cautelas não entregues após 31/08 ou relatórios finais não entregues após 30/11.
 
 ---
@@ -122,18 +132,47 @@ O sistema foi desenhado para eliminar tabelas estáticas e rotinas manuais:
 
 ```
 dash_inventario/
-├── agent.md                          # Guia de engenharia, arquitetura e convenções
 ├── README.md                         # Documentação principal do projeto
+├── agent.md                          # Guia de engenharia, arquitetura e convenções
+├── CHANGELOG.md                      # Histórico de versões e entregas
+├── ROADMAP.md                        # Plano de melhorias futuras (Fase 1 e Fase 2)
+├── index.html                        # Entrada principal do Frontend PWA
+├── manifest.json                     # Manifesto PWA (ícones, tema e instalação)
+├── sw.js                             # Service Worker para cache e modo offline
+├── package.json                      # Scripts de execução local e CLI clasp
+├── vercel.json                       # Configuração de rotas limpas na Vercel
+├── api/
+│   └── gateway.js                    # Serverless Function (proxy CORS para o GAS)
+├── scripts/
+│   └── sync-gas.js                   # Gera src/gas/{index,app,styles}.html a partir da raiz/src
 ├── docs/
-│   └── Inventário_Senappen_2026.xlsx # Planilha original enviada pela área gestora
-└── data/
-    └── seeds/
-        ├── ug_seed.json              # Seed das 10 UGs
-        ├── inventario_uorg_seed.json # Seed das 224 UORGs com processos e status
-        ├── comissao_membros_seed.json# Seed nominal de integrantes das comissões
-        ├── capacitacao_seed.json     # Seed de servidores participantes da capacitação
-        ├── consolidado_inventario_2026.csv # CSV normalizado para importação no Sheets
-        └── schema_oracle.sql         # Script SQL (DDL + DML) para Oracle APEX
+│   ├── ARQUITETURA.md                # Arquitetura técnica detalhada (PWA + Vercel + GAS)
+│   ├── DEPLOY_E_OPERACAO.md          # Guia de execução local, sync GAS e deploy Vercel
+│   ├── Inventário_Senappen_2026.xlsx # Planilha original enviada pela área gestora
+│   └── SEI_35011389_Minuta___Oficio_Circular__Inventario_2026_.pdf
+├── data/
+│   └── seeds/
+│       ├── ug_seed.json              # Seed das 10 UGs
+│       ├── inventario_uorg_seed.json # Seed das 224 UORGs com processos e status
+│       ├── comissao_membros_seed.json# Seed nominal de integrantes das comissões
+│       ├── capacitacao_seed.json     # Seed de servidores participantes da capacitação
+│       ├── consolidado_inventario_2026.csv # CSV normalizado para importação no Sheets
+│       └── schema_oracle.sql         # Script SQL (DDL + DML) para Oracle APEX
+└── src/
+    ├── app.js                        # Lógica principal da interface SPA/PWA
+    ├── data.js                       # Dados de fallback local do frontend
+    ├── styles.css                    # Estilos globais e design system
+    ├── assets/                       # Logos, ícones PWA e favicons
+    └── gas/                          # Código-fonte Google Apps Script (sincronizado via clasp)
+        ├── appsscript.json           # Manifesto e permissões do projeto GAS
+        ├── Code.js                   # Entrypoints (onOpen, doGet, doPost) e menus
+        ├── Config.js                 # Constantes, IDs, nomes de abas e prazos
+        ├── Controllers.js            # Controladores MVC e handlers da API
+        ├── Models.js                 # Acesso ao Google Sheets e regras de negócio
+        ├── index.html                # HTML gerado via scripts/sync-gas.js (com SSR)
+        ├── app.html                  # JS encapsulado gerado via scripts/sync-gas.js
+        ├── styles.html               # CSS encapsulado gerado via scripts/sync-gas.js
+        └── data.html                 # Dados auxiliares para execução direta no GAS
 ```
 
 ---
@@ -152,12 +191,13 @@ dash_inventario/
 
 ---
 
-## 📋 Próximas Etapas
+## 📋 Etapas do Projeto
 
 - [x] Varredura e diagnóstico minucioso da planilha base
 - [x] Extração e geração dos seeds de dados (JSON, CSV e SQL)
 - [x] Elaboração das diretrizes arquiteturais (`agent.md` e `README.md`)
-- [ ] Construção do plano detalhado de implementação
-- [ ] Desenvolvimento do módulo Google Apps Script (GAS)
-- [ ] Construção da interface visual interativa (Dashboard Dinâmico)
+- [x] Desenvolvimento do módulo Google Apps Script (`src/gas/`) e carga no Google Sheets
+- [x] Construção da interface visual interativa (Dashboard + Gestão Operacional + PWA)
+- [x] Publicação do gateway serverless na Vercel (`api/gateway.js`) e automação de sync (`scripts/sync-gas.js`)
+- [ ] Ciclo de melhorias evolutivas (segurança, testes, modularização e SLA — ver [`ROADMAP.md`](ROADMAP.md))
 - [ ] Preparação e homologação para migração Oracle APEX

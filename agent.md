@@ -1,10 +1,10 @@
 # AGENT.MD — Guia de Engenharia e Operação do Sistema de Inventário SENAPPEN
 
 > **Status:** Documento de Referência Arquitetural e Operacional  
-> **Versão:** 1.0.0  
+> **Versão:** 1.1.0  
 > **Idioma Padrão:** Português Brasil (pt-BR)  
-> **Fase Atual:** Análise, Normalização de Dados e Preparação GAS  
-> **Fase Futura:** Migração para Oracle APEX  
+> **Fase Atual:** Sistema Operacional em Fase 1 (PWA + Vercel Gateway + GAS + Google Sheets)  
+> **Fase Futura:** Melhorias Evolutivas e Migração para Oracle APEX  
 
 ---
 
@@ -13,7 +13,7 @@
 Este repositório contém a inteligência, dados e código para o **Sistema de Gestão e Acompanhamento do Inventário Anual de Bens Patrimoniais da SENAPPEN (Secretaria Nacional de Políticas Penais)**.
 
 O sistema foi concebido para transformar o acompanhamento descentralizado (anteriormente conduzido via planilhas estáticas com múltiplas abas) em uma solução automatizada, dinâmica e escalável:
-1. **Fase 1 (Atual):** Implementação ágil utilizando **Google Sheets + Google Apps Script (GAS)**, oferecendo interface web responsiva (HTML Service) ou sidebar/menus avançados, cálculo automático de prazos/etapas e consolidação em tempo real.
+1. **Fase 1 (Atual — Em Produção):** Solução implementada com **Frontend PWA** (`index.html`, `src/app.js`, `sw.js`), **Gateway Serverless na Vercel** (`api/gateway.js`) e **Backend Google Apps Script + Google Sheets** (`src/gas/`), oferecendo painel executivo, módulo de gestão operacional, cálculo de prazos/etapas e sincronização em tempo real.
 2. **Fase 2 (Evolutiva):** Migração estruturada para o ecossistema corporativo **Oracle APEX** (Oracle Database), aproveitando o modelo de dados já normalizado desde a concepção.
 
 ---
@@ -66,16 +66,18 @@ O arquivo bruto em `docs/Inventário_Senappen_2026.xlsx` possui 12 abas:
 
 Para assegurar uma migração suave e sem retrabalho para o Oracle APEX, a estrutura do Google Sheets deve refletir exatamente o **modelo relacional normalizado (3FN)** do banco de dados relacional.
 
-### 4.1. Esquema Relacional e Dicionário de Dados
+### 4.1. Esquema Relacional e Tabelas Ativas no Google Sheets
+
+A estrutura em produção no Google Sheets (`CONFIG.ABAS` em `src/gas/Config.js`) utiliza 7 abas normalizadas, mantendo compatibilidade conceitual com o modelo relacional para a migração Oracle APEX:
 
 ```mermaid
 erDiagram
-    TB_UG ||--o{ TB_UORG : "possui"
+    TB_UG ||--o{ TB_INVENTARIO_ACOMPANHAMENTO : "agrupa"
     TB_UG ||--o{ TB_COMISSAO_MEMBRO : "designa"
     TB_UG ||--o{ TB_CAPACITACAO : "capacita"
+    TB_UG ||--o{ TB_USUARIO : "vincula"
     TB_CICLO_INVENTARIO ||--o{ TB_INVENTARIO_ACOMPANHAMENTO : "contém"
-    TB_UORG ||--o{ TB_INVENTARIO_ACOMPANHAMENTO : "acompanha"
-    TB_UORG ||--o{ TB_COMISSAO_MEMBRO : "aloca"
+    TB_CICLO_INVENTARIO ||--o{ TB_CRONOGRAMA : "define"
 
     TB_UG {
         number id_ug PK
@@ -91,24 +93,20 @@ erDiagram
         number id_ciclo PK
         number ano_exercicio UK
         string processo_sei_mae
+        string oficio_circular
         date data_limite_cautela
         date data_limite_final
         string status_ciclo
     }
 
-    TB_UORG {
-        number id_uorg PK
+    TB_INVENTARIO_ACOMPANHAMENTO {
+        number id_acompanhamento PK
+        number id_ciclo FK
         number id_ug FK
         string codigo_uorg
         string sigla_uorg
         string nome_uorg
         string ativo
-    }
-
-    TB_INVENTARIO_ACOMPANHAMENTO {
-        number id_acompanhamento PK
-        number id_ciclo FK
-        number id_uorg FK
         number sequencia
         string processo_sei_numero
         string processo_sei_link
@@ -124,7 +122,7 @@ erDiagram
     TB_COMISSAO_MEMBRO {
         number id_membro PK
         number id_ug FK
-        number id_uorg FK
+        string codigo_uorg
         string nome_servidor
         string matricula_siape
         string papel_funcao
@@ -138,18 +136,39 @@ erDiagram
         string nome_servidor
         string observacao_oficio
     }
+
+    TB_CRONOGRAMA {
+        number id_marco PK
+        number id_ciclo FK
+        string titulo_marco
+        date data_prevista
+        string responsavel
+        string status_marco
+    }
+
+    TB_USUARIO {
+        number id_usuario PK
+        string login UK
+        string nome
+        string email
+        string perfil
+        string ug_vinculada
+        string ativo
+    }
 ```
 
-### 4.2. Mapeamento das Abas do Google Planilhas
+> **Nota de Evolução (Oracle APEX):** No script `data/seeds/schema_oracle.sql`, o cadastro de UORGs é separado na tabela `TB_UORG` e consolidado na view `VW_DASHBOARD_INVENTARIO`. Na Fase 1 (Google Sheets), os atributos da UORG residem diretamente em `tb_inventario_acompanhamento` para simplificar leitura e escrita em planilha.
 
-Na implementação em Google Sheets, a pasta de trabalho terá:
-1. `tb_ug`: Catálogo das 10 Unidades Gestoras.
-2. `tb_ciclo`: Definição de prazos gerais e processo mãe (31/08 e 30/11).
-3. `tb_uorg`: Cadastro das 224 Unidades Organizacionais vinculadas às UGs.
-4. `tb_inventario_acompanhamento`: Fato principal com status de cada UORG no ciclo 2026.
-5. `tb_comissao_membro`: Integrantes das comissões com SIAPE e portarias.
-6. `tb_capacitacao`: Servidores que fizeram a capacitação.
-7. `vw_dashboard_dinamico`: Visão analítica consolidada calculada via Apps Script ou fórmulas matriciais, com filtros por Diretoria/Penitenciária.
+### 4.2. Mapeamento das Abas do Google Planilhas (`src/gas/Config.js`)
+
+Na implementação em Google Sheets, a pasta de trabalho possui as seguintes abas oficiais:
+1. `tb_ciclo_inventario`: Definição do exercício, processo mãe, ofício circular e marcos gerais.
+2. `tb_ug`: Catálogo das 10 Unidades Gestoras.
+3. `tb_inventario_acompanhamento`: Fato principal com cadastro das UORGs, processos SEI, cautelas, relatórios e status de cada unidade.
+4. `tb_comissao_membro`: Integrantes das comissões com SIAPE e portarias.
+5. `tb_capacitacao`: Servidores que fizeram a capacitação.
+6. `tb_cronograma`: Etapas e marcos oficiais exibidos na linha do tempo do painel.
+7. `tb_usuario`: Usuários autenticados do módulo de gestão operacional e respectivos perfis (`ADMIN` ou vinculado a uma UG).
 
 ---
 
@@ -163,13 +182,13 @@ O sistema deve permitir filtrar e agrupar dinamicamente em 3 níveis:
 - **Nível 2 - Unidade Gestora (UG):** Seleção de uma UG específica.
 - **Nível 3 - Unidade Organizacional (UORG):** Seleção do setor específico.
 
-### 5.2. Máquina de Estados (Fases do Inventário)
-Cada UORG transita pelos seguintes estados calculados dinamicamente:
-1. `PENDENTE_INICIAL`: Sem processo SEI autuado e sem comissão.
-2. `PROCESSO_AUTUADO`: Processo SEI aberto para a UORG.
-3. `CAUTELA_INFORMADA`: Declaração de cautela de bens patrimoniais entregue (marco de 31/08/2026).
-4. `EM_RELATORIO`: Relatórios SGP (localizados, não localizados, resumido) ou relatório setorial da UORG emitidos.
-5. `CONCLUIDO`: Relatório Final da UG consolidado e aprovado (marco de 30/11/2026).
+### 5.2. Status Operacionais e Máquina de Estados
+Atualmente, o sistema opera com os 3 status oficiais definidos em `CONFIG.STATUS_VALIDOS` (`src/gas/Config.js`):
+1. `Não iniciado`: UORG sem processo SEI autuado ou sem início de instrução.
+2. `Em andamento`: Processo SEI autuado, cautelas ou relatórios parciais em instrução.
+3. `Processado`: Relatório Final da UG consolidado e etapa concluída.
+
+> **Evolução Planejada (ver `ROADMAP.md`):** Refinar a transição automática em subestados granulares (`PENDENTE_INICIAL` $\rightarrow$ `PROCESSO_AUTUADO` $\rightarrow$ `CAUTELA_INFORMADA` $\rightarrow$ `EM_RELATORIO` $\rightarrow$ `CONCLUIDO`) mantendo compatibilidade com os 3 macrostatus do painel executivo.
 
 ### 5.3. Alertas de Prazos (SLA)
 - **Alerta Cautela:** Se a data atual for posterior a `31/08/2026` e `bens_acautelados_doc` for nulo $\rightarrow$ `ATRASO_CAUTELA` (Crítico).
@@ -178,23 +197,36 @@ Cada UORG transita pelos seguintes estados calculados dinamicamente:
 
 ---
 
-## 6. Estrutura do Código em Google Apps Script (GAS)
+## 6. Estrutura Real do Código (Frontend PWA, Gateway Vercel e GAS)
 
-O projeto em Apps Script deve ser organizado modularmente em arquivos `.gs` e `.html`:
+A aplicação utiliza **fonte única de frontend** (`index.html`, `src/app.js`, `src/styles.css`) que alimenta tanto a versão publicada como PWA na Vercel quanto a versão servida diretamente pelo Google Apps Script via `scripts/sync-gas.js`:
 
 ```
-gas/
-├── Config.gs              # Constantes, IDs de planilhas, nomes de abas e mapeamentos
-├── Models.gs              # Classes e estruturas DTO (UG, UORG, InventarioItem)
-├── DatabaseService.gs     # Camada DAO para ler/escrever nas abas da planilha
-├── InventarioService.gs   # Lógica de negócio, máquina de estados e cálculo de SLA
-├── SeedImporter.gs        # Rotina de carga e reset dos dados a partir dos seeds
-├── Api.gs                 # Handlers doGet/doPost para servir Web App ou JSON
-└── ui/
-    ├── index.html         # Dashboard SPA moderno (HTML5 + CSS + Vanilla JS)
-    ├── styles.html        # Design system, temas claro/escuro, cores institucionais
-    └── scripts.html       # Lógica do frontend, filtros dinâmicos e cards analíticos
+dash_inventario/
+├── index.html                  # Shell HTML principal (PWA + SPA)
+├── manifest.json               # Manifesto PWA
+├── sw.js                       # Service Worker (cache offline)
+├── api/
+│   └── gateway.js              # Proxy serverless Vercel -> Web App GAS (CORS e fallback)
+├── scripts/
+│   └── sync-gas.js             # Sincroniza src/ -> src/gas/ com injeção SSR
+└── src/
+    ├── app.js                  # Lógica da interface SPA (Dashboard + Gestão + Admin)
+    ├── data.js                 # Dados locais de fallback
+    ├── styles.css              # Design system e temas
+    └── gas/                    # Projeto Google Apps Script (gerenciado com clasp)
+        ├── appsscript.json     # Configuração V8 e acesso Web App (ANYONE / USER_DEPLOYING)
+        ├── Code.js             # Menus onOpen, doGet (SSR + API) e doPost (API REST)
+        ├── Config.js           # Constantes, SPREADSHEET_ID, ABAS, PRAZOS, STATUS_VALIDOS
+        ├── Controllers.js      # Controladores MVC (Dashboard, Inventário, Usuário, Config)
+        ├── Models.js           # Camada de acesso ao Google Sheets e regras de negócio
+        ├── index.html          # Gerado por sync-gas.js
+        ├── app.html            # Gerado por sync-gas.js
+        ├── styles.html         # Gerado por sync-gas.js
+        └── data.html           # Dados auxiliares para execução no GAS
 ```
+
+> **Regra de ouro de manutenção:** Nunca edite manualmente `src/gas/index.html`, `src/gas/app.html` ou `src/gas/styles.html`. Edite os arquivos em `index.html`, `src/app.js` e `src/styles.css` e execute `node scripts/sync-gas.js` antes do `npm run push`. Para detalhes completos, consulte [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md).
 
 ---
 
@@ -223,11 +255,16 @@ Os seguintes arquivos de dados sanitizados estão prontos em `data/seeds/`:
 
 ---
 
-## 9. Próximos Passos (Plano de Implementação Futuro)
+## 9. Estado Atual e Próximos Passos
 
-Quando autorizado pelo usuário, as seguintes etapas serão iniciadas:
-1. Criação da estrutura de código Apps Script local (`src/gas/`).
-2. Script de sincronização via Google Apps Script API ou importador direto.
-3. Construção do frontend do Dashboard (interface Web moderna e responsiva com filtros dinâmicos por diretoria).
-4. Homologação das regras de negócio e cálculo de SLA.
-5. Preparação do pacote de exportação para carga no Oracle APEX.
+### Já Concluído (Fase 1 em Operação)
+- [x] Criação da estrutura de código Apps Script (`src/gas/`).
+- [x] Automação de sincronização entre frontend raiz e GAS (`scripts/sync-gas.js` + `clasp`).
+- [x] Construção do frontend PWA/SPA (`index.html`, `src/app.js`, `src/styles.css`, `sw.js`).
+- [x] Gateway serverless na Vercel (`api/gateway.js`) integrando o PWA ao backend GAS.
+
+### Próximos Ciclos (ver [`ROADMAP.md`](ROADMAP.md))
+- [ ] Endurecimento de segurança (remoção de credencial hardcoded no gateway e uso de variáveis de ambiente).
+- [ ] Refatoração modular dos controladores/serviços e implementação de testes automatizados.
+- [ ] Automação de SLA, máquina de estados granular e atualização de versão do cache PWA.
+- [ ] Preparação do pacote de exportação e homologação para carga no Oracle APEX.
